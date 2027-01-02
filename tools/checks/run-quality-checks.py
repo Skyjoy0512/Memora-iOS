@@ -52,6 +52,7 @@ SUITES = (
     ("recording-microphone-input", "bash", "run-recording-microphone-input-checks.sh"),
     ("recording-input-switch", "python3", "run-recording-input-switch-checks.py"),
     ("recording-media", "python3", "run-recording-media-checks.py"),
+    ("watch-recording", "bash", "run-watch-recording-checks.sh"),
     ("composer-request", "python3", "run-composer-request-checks.py"),
     ("audio-playback", "python3", "run-audio-playback-checks.py"),
     ("editor-recovery", "python3", "run-editor-recovery-checks.py"),

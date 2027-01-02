@@ -15,6 +15,7 @@ enum WatchFinishOutcome {
   case discarded
   case saved(WatchRecording)
   case saveFailed(WatchRecording)
+  case unreadable(WatchRecording)
 }
 
 /// Recording and saving logic without WatchKit or UI dependencies. The
@@ -30,7 +31,8 @@ final class WatchRecordingEngine {
   private(set) var activePartIndex = 0
   private(set) var activePartStartedAt = Date()
   private(set) var accumulatedDuration: TimeInterval = 0
-  private(set) var pendingFailedRecording: WatchRecording?
+  private var pendingFailedRecordings: [UUID: WatchRecording] = [:]
+  private var isEnding = false
 
   init(
     store: WatchRecordingStore,
@@ -48,12 +50,21 @@ final class WatchRecordingEngine {
     activeRecordingID
   }
 
+  var pendingFailedRecording: WatchRecording? {
+    guard let id = activeRecordingID else { return nil }
+    return pendingFailedRecordings[id]
+  }
+
   var currentTime: TimeInterval {
     recorder.currentTime
   }
 
   var isRecorderRunning: Bool {
     recorder.isRecording
+  }
+
+  func isPendingFailed(recordingID: UUID) -> Bool {
+    pendingFailedRecordings[recordingID] != nil
   }
 
   @discardableResult
@@ -85,14 +96,18 @@ final class WatchRecordingEngine {
     activePartIndex = started.index
     activePartStartedAt = startDate
     accumulatedDuration = 0
-    pendingFailedRecording = nil
     return id
   }
 
   @discardableResult
   func resume(recordingID: UUID) throws -> WatchRecorderStart {
     guard !recorder.isRecording else { throw WatchRecordingEngineError.alreadyRecording }
-    guard let existing = pendingFailedRecording ?? store.recording(id: recordingID) else {
+    let existing: WatchRecording
+    if let pending = pendingFailedRecordings[recordingID] {
+      existing = pending
+    } else if let stored = store.recording(id: recordingID) {
+      existing = stored
+    } else {
       throw WatchRecordingEngineError.noRecording
     }
     let nextIndex = (existing.parts.map(\.index).max() ?? -1) + 1
@@ -101,7 +116,7 @@ final class WatchRecordingEngine {
     activeRecordingID = recordingID
     activePartIndex = started.index
     activePartStartedAt = now()
-    accumulatedDuration = existing.totalDuration
+    accumulatedDuration = existing.parts.filter(\.isReadable).reduce(0) { $0 + $1.duration }
     return started
   }
 
@@ -117,19 +132,30 @@ final class WatchRecordingEngine {
     }
     let url = recorder.stop()
     if deactivate { recorder.deactivateSession() }
-    guard let url else { return nil }
-    let exists = FileManager.default.fileExists(atPath: url.path)
-    let measured = durationProvider(url) ?? 0
-    if exists {
-      appendPart(index: activePartIndex, startedAt: activePartStartedAt, duration: measured, fileName: url.lastPathComponent)
-      accumulatedDuration += max(0, measured)
+    guard let url, FileManager.default.fileExists(atPath: url.path) else { return nil }
+    if let measured = durationProvider(url), measured > 0 {
+      appendPart(
+        index: activePartIndex,
+        startedAt: activePartStartedAt,
+        duration: measured,
+        fileName: url.lastPathComponent,
+        isReadable: true
+      )
+      accumulatedDuration += measured
       return measured
     }
+    appendPart(
+      index: activePartIndex,
+      startedAt: activePartStartedAt,
+      duration: 0,
+      fileName: url.lastPathComponent,
+      isReadable: false
+    )
     return nil
   }
 
   func rotatePart() async -> WatchRotationOutcome {
-    guard let id = activeRecordingID else { return .failed }
+    guard let id = activeRecordingID, recorder.isRecording, !isEnding else { return .failed }
     let directory = store.directory(for: id)
     do {
       _ = try recorder.prepare(recordingID: id, partIndex: activePartIndex + 1, directory: directory)
@@ -137,7 +163,15 @@ final class WatchRecordingEngine {
       _ = await finalizeCurrentPart(deactivate: true)
       return .failed
     }
+    guard activeRecordingID == id, !isEnding else {
+      recorder.deactivateSession()
+      return .failed
+    }
     _ = await finalizeCurrentPart(deactivate: false)
+    guard activeRecordingID == id, !isEnding else {
+      recorder.deactivateSession()
+      return .failed
+    }
     do {
       let started = try recorder.startPrepared()
       activePartIndex = started.index
@@ -150,37 +184,64 @@ final class WatchRecordingEngine {
   }
 
   func finishRecording() async -> WatchFinishOutcome {
+    guard !isEnding else { return .noRecording }
+    isEnding = true
+    defer { isEnding = false }
     if recorder.isRecording || recorder.currentURL != nil {
       _ = await finalizeCurrentPart(deactivate: true)
     } else {
       recorder.deactivateSession()
     }
-    return persistFinishedRecording()
+    return persistFinishedRecording(recordingID: activeRecordingID)
   }
 
   func retrySave() -> WatchFinishOutcome {
-    persistFinishedRecording()
+    if let id = activeRecordingID {
+      return persistFinishedRecording(recordingID: id)
+    }
+    guard let pending = pendingFailedRecordings.values.sorted(by: { $0.startedAt < $1.startedAt }).first else {
+      return .noRecording
+    }
+    return persistFinishedRecording(recordingID: pending.id)
   }
 
-  private func persistFinishedRecording() -> WatchFinishOutcome {
-    guard let id = activeRecordingID else { return .noRecording }
-    guard var recording = pendingFailedRecording ?? store.recording(id: id) else {
-      activeRecordingID = nil
+  /// Retries recordings whose final save failed while another recording was
+  /// started. Returns the recordings that are now saved and ready to transfer.
+  func retryPendingFailedRecordings() -> [WatchRecording] {
+    let ids = pendingFailedRecordings.values
+      .sorted { $0.startedAt < $1.startedAt }
+      .map(\.id)
+    var saved: [WatchRecording] = []
+    for id in ids {
+      if case .saved(let recording) = persistFinishedRecording(recordingID: id) {
+        saved.append(recording)
+      }
+    }
+    return saved
+  }
+
+  private func persistFinishedRecording(recordingID: UUID?) -> WatchFinishOutcome {
+    guard let id = recordingID ?? activeRecordingID else { return .noRecording }
+    guard var recording = pendingFailedRecordings[id] ?? store.recording(id: id) else {
+      if activeRecordingID == id { clearActiveFields() }
       return .noRecording
     }
     if recording.parts.isEmpty {
       _ = try? store.remove(id: id)
-      activeRecordingID = nil
-      pendingFailedRecording = nil
-      accumulatedDuration = 0
+      pendingFailedRecordings[id] = nil
+      if activeRecordingID == id { clearActiveFields() }
       return .discarded
+    }
+    guard recording.parts.contains(where: \.isReadable) else {
+      return .unreadable(recording)
     }
     recording.isComplete = true
     recording.savedOnWatchAt = now()
-    pendingFailedRecording = recording
+    pendingFailedRecordings[id] = recording
     do {
       try store.update(recording)
-      pendingFailedRecording = nil
+      pendingFailedRecordings[id] = nil
+      if activeRecordingID == id { clearActiveFields() }
       return .saved(recording)
     } catch {
       return .saveFailed(recording)
@@ -189,14 +250,20 @@ final class WatchRecordingEngine {
 
   @discardableResult
   func interrupt() async -> TimeInterval? {
-    await finalizeCurrentPart(deactivate: true)
+    guard !isEnding else { return nil }
+    isEnding = true
+    defer { isEnding = false }
+    return await finalizeCurrentPart(deactivate: true)
   }
 
   func clearActive() {
+    clearActiveFields()
+  }
+
+  private func clearActiveFields() {
     activeRecordingID = nil
     activePartIndex = 0
     accumulatedDuration = 0
-    pendingFailedRecording = nil
   }
 
   func recoverAfterLaunch() -> WatchRecording? {
@@ -213,32 +280,49 @@ final class WatchRecordingEngine {
 
   func restoreInterrupted(_ recording: WatchRecording) {
     activeRecordingID = recording.id
-    accumulatedDuration = recording.totalDuration
+    accumulatedDuration = recording.parts.filter(\.isReadable).reduce(0) { $0 + $1.duration }
     activePartIndex = (recording.parts.map(\.index).max() ?? -1) + 1
   }
 
   func markPartDelivered(recordingID: UUID, partIndex: Int, at date: Date = Date()) {
-    guard var recording = pendingFailedRecording ?? store.recording(id: recordingID),
-          let index = recording.parts.firstIndex(where: { $0.index == partIndex })
-    else { return }
+    guard var recording = pendingFailedRecordings[recordingID] ?? store.recording(id: recordingID) else { return }
+    let directory = store.directory(for: recordingID)
+    guard let sourceIndex = WatchTransferPlan.sourcePartIndex(
+      forWireIndex: partIndex,
+      in: recording,
+      directory: directory
+    ), let index = recording.parts.firstIndex(where: { $0.index == sourceIndex }) else { return }
     recording.parts[index].deliveredAt = date
-    if pendingFailedRecording?.id == recordingID {
-      pendingFailedRecording = recording
+    if pendingFailedRecordings[recordingID] != nil {
+      pendingFailedRecordings[recordingID] = recording
     }
     try? store.update(recording)
   }
 
-  private func appendPart(index: Int, startedAt: Date, duration: TimeInterval, fileName: String) {
+  private func appendPart(
+    index: Int,
+    startedAt: Date,
+    duration: TimeInterval,
+    fileName: String,
+    isReadable: Bool
+  ) {
     guard let id = activeRecordingID else { return }
-    var recording = pendingFailedRecording ?? store.recording(id: id) ?? WatchRecording(
-      id: id,
-      startedAt: startedAt,
-      title: "Apple Watchの録音",
-      parts: [],
-      isComplete: false,
-      savedOnWatchAt: nil,
-      savedOnPhoneAt: nil
-    )
+    var recording: WatchRecording
+    if let pending = pendingFailedRecordings[id] {
+      recording = pending
+    } else if let stored = store.recording(id: id) {
+      recording = stored
+    } else {
+      recording = WatchRecording(
+        id: id,
+        startedAt: startedAt,
+        title: "Apple Watchの録音",
+        parts: [],
+        isComplete: false,
+        savedOnWatchAt: nil,
+        savedOnPhoneAt: nil
+      )
+    }
     recording.parts.removeAll { $0.fileName == fileName }
     var partIndex = index
     if recording.parts.contains(where: { $0.index == partIndex }) {
@@ -248,14 +332,16 @@ final class WatchRecordingEngine {
       index: partIndex,
       startedAt: startedAt,
       duration: duration,
-      fileName: fileName
+      fileName: fileName,
+      isReadable: isReadable
     ))
     recording.parts.sort { $0.index < $1.index }
-    pendingFailedRecording = recording
     do {
       try store.update(recording)
+      pendingFailedRecordings[id] = nil
     } catch {
       // Keep the in-memory copy so retrySave can write it again.
+      pendingFailedRecordings[id] = recording
     }
   }
 }

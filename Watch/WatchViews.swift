@@ -73,6 +73,10 @@ struct WatchRootView: View {
       WatchLongRecordingView(model: model, scale: scale)
     case .saveFailed:
       WatchSaveFailedView(model: model, scale: scale)
+    case .saveUnreadable:
+      WatchSaveUnreadableView(model: model, scale: scale)
+    case .startFailed:
+      WatchStartFailedView(model: model, scale: scale)
     }
   }
 }
@@ -433,6 +437,10 @@ private struct WatchRecordingRow: View {
     status == .saved ? WatchPalette.success : WatchPalette.textSecondary
   }
 
+  private var hasUnreadableParts: Bool {
+    recording.parts.contains { !$0.isReadable }
+  }
+
   var body: some View {
     VStack(alignment: .leading, spacing: 2 * scale) {
       Text("\(WatchFormat.listStart(recording.startedAt)) · \(WatchFormat.listDuration(recording.totalDuration))")
@@ -445,13 +453,20 @@ private struct WatchRecordingRow: View {
         .foregroundStyle(statusColor)
         .lineLimit(1)
         .minimumScaleFactor(0.7)
+      if hasUnreadableParts {
+        Text("読めない区切りがあります")
+          .watchFont(11.5, scale: scale, relativeTo: .caption)
+          .foregroundStyle(WatchPalette.wristDownDot)
+          .lineLimit(1)
+          .minimumScaleFactor(0.7)
+      }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(.vertical, 8 * scale)
     .padding(.horizontal, 12 * scale)
     .background(WatchPalette.card, in: RoundedRectangle(cornerRadius: 15 * scale, style: .continuous))
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("\(WatchFormat.listStart(recording.startedAt))、\(WatchFormat.listDuration(recording.totalDuration))、\(statusText)")
+    .accessibilityLabel("\(WatchFormat.listStart(recording.startedAt))、\(WatchFormat.listDuration(recording.totalDuration))、\(statusText)\(hasUnreadableParts ? "、読めない区切りがあります" : "")")
   }
 }
 
@@ -710,6 +725,67 @@ struct WatchSaveFailedView: View {
         WatchActionButton(title: "閉じる", kind: .secondary, scale: scale, compact: true) {
           model.closeSaveFailure()
         }
+      }
+      .padding(.horizontal, 12 * scale)
+      .padding(.bottom, 14 * scale)
+    }
+  }
+}
+
+struct WatchSaveUnreadableView: View {
+  let model: WatchAppModel
+  let scale: CGFloat
+
+  var body: some View {
+    VStack(spacing: 0) {
+      Spacer(minLength: 0)
+      VStack(spacing: 5 * scale) {
+        Text("音声を読み込めませんでした")
+          .watchFont(17, weight: .semibold, scale: scale, relativeTo: .title3)
+          .foregroundStyle(WatchPalette.textPrimary)
+          .multilineTextAlignment(.center)
+        Text("録音はWatchに残っています。\n録音を続けるか、閉じてください。")
+          .watchFont(13.5, scale: scale, relativeTo: .body)
+          .foregroundStyle(WatchPalette.textSecondary)
+          .multilineTextAlignment(.center)
+      }
+      .padding(.horizontal, 12 * scale)
+      Spacer(minLength: 0)
+      VStack(spacing: 7 * scale) {
+        WatchActionButton(title: "録音を続ける", kind: .primary(dot: true), scale: scale, compact: true) {
+          model.resumeRecording()
+        }
+        WatchActionButton(title: "閉じる", kind: .secondary, scale: scale, compact: true) {
+          model.closeSaveUnreadable()
+        }
+      }
+      .padding(.horizontal, 12 * scale)
+      .padding(.bottom, 14 * scale)
+    }
+  }
+}
+
+struct WatchStartFailedView: View {
+  let model: WatchAppModel
+  let scale: CGFloat
+
+  var body: some View {
+    VStack(spacing: 0) {
+      Spacer(minLength: 0)
+      VStack(spacing: 5 * scale) {
+        Text("録音を開始できませんでした")
+          .watchFont(17, weight: .semibold, scale: scale, relativeTo: .title3)
+          .foregroundStyle(WatchPalette.textPrimary)
+          .multilineTextAlignment(.center)
+        Text("Watchの状態を確認して、\nもう一度お試しください。")
+          .watchFont(13.5, scale: scale, relativeTo: .body)
+          .foregroundStyle(WatchPalette.textSecondary)
+          .multilineTextAlignment(.center)
+      }
+      .padding(.horizontal, 12 * scale)
+      Spacer(minLength: 0)
+      WatchActionButton(title: "閉じる", kind: .secondary, scale: scale, compact: true) {
+        model.closeStartFailed()
       }
       .padding(.horizontal, 12 * scale)
       .padding(.bottom, 14 * scale)

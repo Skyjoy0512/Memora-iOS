@@ -1,35 +1,69 @@
 import Foundation
+#if canImport(WatchConnectivity)
 import WatchConnectivity
+#endif
+
+/// Minimal session surface used by PhoneWatchConnectivity. Production uses
+/// WCSession through the adapter below; host checks substitute a fake.
+protocol PhoneWatchSession: AnyObject {
+  var isReachable: Bool { get }
+  var isPaired: Bool { get }
+  var isWatchAppInstalled: Bool { get }
+  var isActivated: Bool { get }
+  func activate()
+  func transferUserInfo(_ payload: [String: Any])
+}
 
 /// Receives audio files from the paired Watch. The delegate hands the system
 /// file URL and its metadata to the shared receive function, which moves the
 /// file into the dedicated Watch inbox before this callback returns.
-final class PhoneWatchConnectivity: NSObject, WCSessionDelegate {
+final class PhoneWatchConnectivity {
   private let onReceiveFile: (URL, WatchFileMetadata) -> Void
   private let ackQueue: WatchSavedAckQueue
+  private let session: (any PhoneWatchSession)?
   var onReachabilityChange: ((Bool) -> Void)?
   var onCompanionStateChange: ((WatchCompanionAvailability) -> Void)?
 
-  private var session: WCSession? {
-    WCSession.isSupported() ? WCSession.default : nil
+  convenience init(
+    onReceiveFile: @escaping (URL, WatchFileMetadata) -> Void,
+    ackQueueFileURL: URL
+  ) {
+    #if canImport(WatchConnectivity)
+    if WCSession.isSupported() {
+      let adapter = PhoneWatchWCSessionAdapter()
+      self.init(
+        onReceiveFile: onReceiveFile,
+        ackQueueFileURL: ackQueueFileURL,
+        session: adapter,
+        activateSession: false
+      )
+      // Connect the receive handler before activating so no early callback is lost.
+      adapter.connect(self)
+      adapter.activate()
+      return
+    }
+    #endif
+    self.init(onReceiveFile: onReceiveFile, ackQueueFileURL: ackQueueFileURL, session: nil)
   }
 
   init(
     onReceiveFile: @escaping (URL, WatchFileMetadata) -> Void,
-    ackQueueFileURL: URL
+    ackQueueFileURL: URL,
+    session: (any PhoneWatchSession)?,
+    activateSession: Bool = true
   ) {
     self.onReceiveFile = onReceiveFile
     self.ackQueue = WatchSavedAckQueue(fileURL: ackQueueFileURL)
-    super.init()
+    self.session = session
     guard let session else {
       DispatchQueue.main.async { [weak self] in
         self?.onCompanionStateChange?(.unavailable)
       }
       return
     }
-    // Connect the receive handler before activating so no early callback is lost.
-    session.delegate = self
-    session.activate()
+    if activateSession {
+      session.activate()
+    }
   }
 
   var isReachable: Bool {
@@ -42,7 +76,7 @@ final class PhoneWatchConnectivity: NSObject, WCSessionDelegate {
   }
 
   private func flushPendingAcks() {
-    guard let session, session.activationState == .activated else { return }
+    guard let session, session.isActivated else { return }
     ackQueue.flush { recordingID in
       let ack = WatchSavedAck(recordingID: recordingID)
       let payload = ack.dictionary
@@ -59,7 +93,38 @@ final class PhoneWatchConnectivity: NSObject, WCSessionDelegate {
     }
   }
 
-  private func publishState(for session: WCSession) {
+  func sessionActivationDidChange(_ activated: Bool) {
+    if activated {
+      flushPendingAcks()
+    }
+    publishState()
+  }
+
+  func sessionStateDidChange() {
+    publishState()
+  }
+
+  func sessionReachabilityDidChange() {
+    publishState()
+  }
+
+  func sessionDidDeactivate() {
+    session?.activate()
+  }
+
+  func receiveFile(at url: URL, metadata: [String: Any]?) {
+    guard let metadata, let parsed = WatchFileMetadata(dictionary: metadata) else { return }
+    onReceiveFile(url, parsed)
+  }
+
+  private func publishState() {
+    guard let session else {
+      DispatchQueue.main.async { [weak self] in
+        self?.onReachabilityChange?(false)
+        self?.onCompanionStateChange?(.unavailable)
+      }
+      return
+    }
     let availability: WatchCompanionAvailability
     if !session.isPaired {
       availability = .notPaired
@@ -74,38 +139,55 @@ final class PhoneWatchConnectivity: NSObject, WCSessionDelegate {
       self?.onCompanionStateChange?(availability)
     }
   }
+}
 
-  // MARK: - WCSessionDelegate
+#if canImport(WatchConnectivity)
+final class PhoneWatchWCSessionAdapter: NSObject, PhoneWatchSession, WCSessionDelegate {
+  private let session = WCSession.default
+  private weak var connectivity: PhoneWatchConnectivity?
+
+  var isReachable: Bool { session.isReachable }
+  var isPaired: Bool { session.isPaired }
+  var isWatchAppInstalled: Bool { session.isWatchAppInstalled }
+  var isActivated: Bool { session.activationState == .activated }
+
+  func connect(_ connectivity: PhoneWatchConnectivity) {
+    self.connectivity = connectivity
+    session.delegate = self
+  }
+
+  func activate() {
+    session.activate()
+  }
+
+  func transferUserInfo(_ payload: [String: Any]) {
+    session.transferUserInfo(payload)
+  }
 
   func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
-    if activationState == .activated {
-      flushPendingAcks()
-    }
-    publishState(for: session)
+    connectivity?.sessionActivationDidChange(activationState == .activated)
   }
 
   func sessionDidBecomeInactive(_ session: WCSession) {}
 
   func sessionDidDeactivate(_ session: WCSession) {
-    session.activate()
+    connectivity?.sessionDidDeactivate()
   }
 
   func sessionWatchStateDidChange(_ session: WCSession) {
-    publishState(for: session)
+    connectivity?.sessionStateDidChange()
   }
 
   func sessionReachabilityDidChange(_ session: WCSession) {
-    publishState(for: session)
+    connectivity?.sessionReachabilityDidChange()
   }
 
   func session(_ session: WCSession, didReceive file: WCSessionFile) {
-    guard let dictionary = file.metadata,
-          let metadata = WatchFileMetadata(dictionary: dictionary)
-    else { return }
-    onReceiveFile(file.fileURL, metadata)
+    connectivity?.receiveFile(at: file.fileURL, metadata: file.metadata)
   }
 
   func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {}
 
   func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {}
 }
+#endif

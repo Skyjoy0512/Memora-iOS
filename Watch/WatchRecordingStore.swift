@@ -6,8 +6,49 @@ struct WatchRecordingPart: Codable, Hashable, Identifiable, Sendable {
   var duration: TimeInterval
   var fileName: String
   var deliveredAt: Date? = nil
+  var isReadable: Bool = true
 
   var id: Int { index }
+
+  enum CodingKeys: String, CodingKey {
+    case index, startedAt, duration, fileName, deliveredAt, isReadable
+  }
+
+  init(
+    index: Int,
+    startedAt: Date,
+    duration: TimeInterval,
+    fileName: String,
+    deliveredAt: Date? = nil,
+    isReadable: Bool = true
+  ) {
+    self.index = index
+    self.startedAt = startedAt
+    self.duration = duration
+    self.fileName = fileName
+    self.deliveredAt = deliveredAt
+    self.isReadable = isReadable
+  }
+
+  init(from decoder: Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    index = try container.decode(Int.self, forKey: .index)
+    startedAt = try container.decode(Date.self, forKey: .startedAt)
+    duration = try container.decode(TimeInterval.self, forKey: .duration)
+    fileName = try container.decode(String.self, forKey: .fileName)
+    deliveredAt = try container.decodeIfPresent(Date.self, forKey: .deliveredAt)
+    isReadable = try container.decodeIfPresent(Bool.self, forKey: .isReadable) ?? true
+  }
+
+  func encode(to encoder: Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(index, forKey: .index)
+    try container.encode(startedAt, forKey: .startedAt)
+    try container.encode(duration, forKey: .duration)
+    try container.encode(fileName, forKey: .fileName)
+    try container.encodeIfPresent(deliveredAt, forKey: .deliveredAt)
+    try container.encode(isReadable, forKey: .isReadable)
+  }
 }
 
 struct WatchRecording: Codable, Hashable, Identifiable, Sendable {
@@ -28,10 +69,14 @@ struct WatchRecording: Codable, Hashable, Identifiable, Sendable {
 /// was saved. Audio lives in one folder per recording; metadata lives in
 /// `index.json` beside those folders.
 final class WatchRecordingStore {
+  enum StoreError: Error { case injectedSaveFailure }
+
   let root: URL
   private(set) var recordings: [WatchRecording] = []
   private let indexURL: URL
   private var shouldRewriteIndex = false
+  /// Test seam for exercising save failure and retry paths.
+  var failNextSave = false
 
   init(root customRoot: URL? = nil) {
     if let customRoot {
@@ -63,20 +108,32 @@ final class WatchRecordingStore {
   }
 
   func add(_ recording: WatchRecording) throws {
+    let previous = recordings
     recordings.removeAll { $0.id == recording.id }
     recordings.append(recording)
     sort()
-    try save()
+    do {
+      try save()
+    } catch {
+      recordings = previous
+      throw error
+    }
   }
 
   func update(_ recording: WatchRecording) throws {
+    let previous = recordings
     if let index = recordings.firstIndex(where: { $0.id == recording.id }) {
       recordings[index] = recording
     } else {
       recordings.append(recording)
     }
     sort()
-    try save()
+    do {
+      try save()
+    } catch {
+      recordings = previous
+      throw error
+    }
   }
 
   /// Removes an empty recording only. A folder with any audio file is kept so
@@ -91,14 +148,31 @@ final class WatchRecordingStore {
     return true
   }
 
-  /// Removes the audio after the iPhone has the note, keeping only the row
-  /// that lets the list show "iPhoneに保存済み".
+  /// Removes the readable audio after the iPhone has the note. Unreadable
+  /// parts stay on the Watch, and any unlisted audio also prevents folder
+  /// removal.
+  func deleteAudio(for recording: WatchRecording) {
+    let folder = root.appendingPathComponent(recording.id.uuidString, isDirectory: true)
+    for part in recording.parts where part.isReadable {
+      try? FileManager.default.removeItem(at: folder.appendingPathComponent(part.fileName))
+    }
+    guard !recording.parts.contains(where: { !$0.isReadable }) else { return }
+    let remaining = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+    if remaining.isEmpty {
+      try? FileManager.default.removeItem(at: folder)
+    }
+  }
+
   func deleteAudio(for id: UUID) {
-    let folder = root.appendingPathComponent(id.uuidString, isDirectory: true)
-    try? FileManager.default.removeItem(at: folder)
+    guard let recording = recording(id: id) else { return }
+    deleteAudio(for: recording)
   }
 
   func save() throws {
+    if failNextSave {
+      failNextSave = false
+      throw StoreError.injectedSaveFailure
+    }
     try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
     let data = try JSONEncoder().encode(recordings)
     try data.write(to: indexURL, options: [.atomic])
@@ -157,7 +231,7 @@ final class WatchRecordingStore {
       guard let id = UUID(uuidString: entry.lastPathComponent) else { continue }
       guard let files = try? manager.contentsOfDirectory(at: entry, includingPropertiesForKeys: nil) else { continue }
       let audioFiles = files
-        .filter { WatchAudioFile.isAudioFile($0) && WatchAudioFile.isPlayable(at: $0) }
+        .filter { WatchAudioFile.isAudioFile($0) }
         .sorted { $0.lastPathComponent < $1.lastPathComponent }
       guard !audioFiles.isEmpty else { continue }
 
@@ -167,7 +241,7 @@ final class WatchRecordingStore {
         var maxIndex = recording.parts.map(\.index).max() ?? -1
         var added = false
         for file in audioFiles where !existingNames.contains(file.lastPathComponent) {
-          guard let duration = WatchAudioFile.duration(at: file) else { continue }
+          let measured = WatchAudioFile.duration(at: file)
           let parsed = partIndex(from: file.lastPathComponent)
           let indexValue: Int
           if let parsed, !recording.parts.contains(where: { $0.index == parsed }) {
@@ -179,8 +253,9 @@ final class WatchRecordingStore {
           recording.parts.append(WatchRecordingPart(
             index: indexValue,
             startedAt: WatchAudioFile.creationDate(of: file),
-            duration: duration,
-            fileName: file.lastPathComponent
+            duration: measured ?? 0,
+            fileName: file.lastPathComponent,
+            isReadable: measured != nil
           ))
           added = true
         }
@@ -193,7 +268,7 @@ final class WatchRecordingStore {
         var parts: [WatchRecordingPart] = []
         var nextIndex = 0
         for file in audioFiles {
-          guard let duration = WatchAudioFile.duration(at: file) else { continue }
+          let measured = WatchAudioFile.duration(at: file)
           let parsed = partIndex(from: file.lastPathComponent)
           let indexValue: Int
           if let parsed, !parts.contains(where: { $0.index == parsed }) {
@@ -205,8 +280,9 @@ final class WatchRecordingStore {
           parts.append(WatchRecordingPart(
             index: indexValue,
             startedAt: WatchAudioFile.creationDate(of: file),
-            duration: duration,
-            fileName: file.lastPathComponent
+            duration: measured ?? 0,
+            fileName: file.lastPathComponent,
+            isReadable: measured != nil
           ))
         }
         guard !parts.isEmpty else { continue }

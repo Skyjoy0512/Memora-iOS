@@ -15,6 +15,9 @@ struct WatchAudioImportChecks {
     try await tooShortCombinedIsUnreadable(root)
     try await regularImportStillWorksWhileRecording(root)
     try await ackQueueWaitsForActivation(root)
+    try await temporaryConcatFailureRetries(root)
+    try await phoneConnectivityAckWaitsForActivation(root)
+    try await resumedRecordingWithUnreadableWatchPartImportsReadableParts(root)
   }
 
   private struct Harness {
@@ -397,6 +400,129 @@ struct WatchAudioImportChecks {
     expect(afterFlush.pendingIDs.isEmpty)
   }
 
+  private static func temporaryConcatFailureRetries(_ root: URL) async throws {
+    let harness = try makeHarness(root, "watch-transient")
+    MediaFiles.readDuration = { _ in 1.25 }
+    let id = UUID()
+    let started = Date(timeIntervalSince1970: 1_800_000_900)
+    var sent: [UUID] = []
+    harness.coordinator.ackSender = { sent.append($0) }
+    var shouldFail = true
+    harness.coordinator.concatenate = { urls, output in
+      if shouldFail {
+        shouldFail = false
+        throw NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC), userInfo: nil)
+      }
+      var combined = Data()
+      for url in urls { combined.append(try Data(contentsOf: url)) }
+      try combined.write(to: output, options: .atomic)
+    }
+    harness.coordinator.receiveWatchAudioFile(
+      at: try partURL(root, "transient", payload: "RETRY"),
+      metadata: metadata(id: id, index: 0, count: 1, startedAt: started)
+    )
+    await drain(harness)
+    expect(harness.model.meetings.isEmpty)
+    expect(sent.isEmpty)
+    expect(!harness.coordinator.unreadableIDs.contains(id))
+    expect(harness.coordinator.pendingCount == 1)
+    expect(harness.coordinator.pendingReason() == .waiting)
+    expect(!inboxIsEmpty(harness))
+
+    await drain(harness)
+    expect(harness.model.meetings.count == 1)
+    expect(harness.model.meetings[0].id == id)
+    expect(sent == [id])
+    expect(harness.coordinator.processedIDs.contains(id))
+    expect(harness.coordinator.pendingCount == 0)
+  }
+
+  private static func phoneConnectivityAckWaitsForActivation(_ root: URL) async throws {
+    let stateURL = root.appendingPathComponent("phone-pending-acks.json")
+    let id = UUID()
+    let session = FakePhoneWatchSession()
+    var received: [WatchFileMetadata] = []
+    let connectivity = PhoneWatchConnectivity(
+      onReceiveFile: { _, metadata in received.append(metadata) },
+      ackQueueFileURL: stateURL,
+      session: session
+    )
+    expect(session.activateCalls == 1)
+    connectivity.sendSavedAck(recordingID: id)
+    expect(session.payloads.isEmpty)
+    expect(WatchSavedAckQueue(fileURL: stateURL).pendingIDs == [id])
+
+    session.isActivated = true
+    connectivity.sessionActivationDidChange(true)
+    expect(session.payloads.count == 1)
+    expect(WatchSavedAck(dictionary: session.payloads[0])?.recordingID == id)
+    expect(WatchSavedAckQueue(fileURL: stateURL).pendingIDs.isEmpty)
+
+    let metadata = WatchFileMetadata(
+      recordingID: UUID(),
+      partIndex: 0,
+      partCount: 1,
+      isFinal: true,
+      recordingStartedAt: Date(timeIntervalSince1970: 1_800_000_950),
+      partStartedAt: Date(timeIntervalSince1970: 1_800_000_950),
+      duration: 1.0
+    )
+    connectivity.receiveFile(at: root.appendingPathComponent("incoming.m4a"), metadata: metadata.dictionary)
+    expect(received == [metadata])
+  }
+
+  private static func resumedRecordingWithUnreadableWatchPartImportsReadableParts(_ root: URL) async throws {
+    let store = WatchRecordingStore(root: root.appendingPathComponent("watch-resume-e2e-store", isDirectory: true))
+    let recorder = WatchImportFakeRecorder()
+    let engine = WatchRecordingEngine(
+      store: store,
+      recorder: recorder,
+      durationProvider: { url in
+        switch url.lastPathComponent {
+        case "part-000.m4a": return 1.0
+        case "part-001.m4a": return nil
+        case "part-002.m4a": return 1.0
+        default: return 1.0
+        }
+      }
+    )
+    let started = Date(timeIntervalSince1970: 1_800_001_000)
+    let id = try engine.startNewRecording(startedAt: started)
+    _ = await engine.interrupt()
+    _ = try engine.resume(recordingID: id)
+    _ = await engine.interrupt()
+    _ = try engine.resume(recordingID: id)
+    guard case .saved(let saved) = await engine.finishRecording() else {
+      preconditionFailure("Recording should save readable parts")
+    }
+    expect(saved.parts.map(\.isReadable) == [true, false, true])
+    let plan = WatchTransferPlan.items(for: saved, directory: store.directory(for: id))
+    expect(plan.map(\.metadata.partIndex) == [0, 1])
+    expect(plan.map(\.metadata.partCount) == [2, 2])
+
+    let harness = try makeHarness(root, "watch-resume-e2e")
+    MediaFiles.readDuration = { _ in 1.25 }
+    var sent: [UUID] = []
+    harness.coordinator.ackSender = { sent.append($0) }
+    for item in plan {
+      let source = root.appendingPathComponent("e2e-\(item.metadata.partIndex).m4a")
+      try Data(contentsOf: item.url).write(to: source, options: .atomic)
+      harness.coordinator.receiveWatchAudioFile(at: source, metadata: item.metadata)
+    }
+    await drain(harness)
+    expect(harness.model.meetings.count == 1)
+    let note = harness.model.meetings[0]
+    expect(note.id == id)
+    expect(note.recordedAt == started)
+    expect(note.audioURL.map { (try? Data(contentsOf: $0)) == Data("audio-0audio-2".utf8) } == true)
+    expect(sent == [id])
+    expect(harness.coordinator.processedIDs.contains(id))
+    expect(harness.coordinator.pendingCount == 0)
+
+    store.deleteAudio(for: saved)
+    expect(FileManager.default.fileExists(atPath: store.audioURL(recordingID: id, fileName: "part-001.m4a").path))
+  }
+
   private static func inboxIsEmpty(_ harness: Harness) -> Bool {
     ((try? FileManager.default.contentsOfDirectory(atPath: harness.inbox.path)) ?? []).isEmpty
   }
@@ -413,4 +539,77 @@ struct WatchAudioImportChecks {
   }
 
 }
+
+final class FakePhoneWatchSession: PhoneWatchSession {
+  var isReachable = false
+  var isPaired = true
+  var isWatchAppInstalled = true
+  var isActivated = false
+  var activateCalls = 0
+  var payloads: [[String: Any]] = []
+
+  func activate() {
+    activateCalls += 1
+  }
+
+  func transferUserInfo(_ payload: [String: Any]) {
+    payloads.append(payload)
+  }
+}
+
+final class WatchImportFakeRecorder: WatchAudioRecording {
+  var isRecording = false
+  var currentTime: TimeInterval = 0
+  var currentURL: URL?
+  var onUnexpectedStop: ((Error?) -> Void)?
+  private var prepared: WatchRecorderStart?
+
+  func start(recordingID: UUID, partIndex: Int, directory: URL) throws -> WatchRecorderStart {
+    let start = try freeStart(partIndex: partIndex, directory: directory)
+    try Data("audio-\(start.index)".utf8).write(to: start.url, options: .atomic)
+    currentURL = start.url
+    currentTime = 0
+    isRecording = true
+    return start
+  }
+
+  func prepare(recordingID: UUID, partIndex: Int, directory: URL) throws -> WatchRecorderStart {
+    let start = try freeStart(partIndex: partIndex, directory: directory)
+    try Data("audio-\(start.index)".utf8).write(to: start.url, options: .atomic)
+    prepared = start
+    return start
+  }
+
+  func startPrepared() throws -> WatchRecorderStart {
+    guard let prepared else { throw WatchImportFakeRecorderError.cannotStart }
+    self.prepared = nil
+    currentURL = prepared.url
+    currentTime = 0
+    isRecording = true
+    return prepared
+  }
+
+  func stop() -> URL? {
+    let url = currentURL
+    currentURL = nil
+    isRecording = false
+    return url
+  }
+
+  func updateMeter() -> Double { 0 }
+  func deactivateSession() {}
+
+  private func freeStart(partIndex: Int, directory: URL) throws -> WatchRecorderStart {
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    var index = partIndex
+    var url = directory.appendingPathComponent(String(format: "part-%03d.m4a", index))
+    while FileManager.default.fileExists(atPath: url.path) {
+      index += 1
+      url = directory.appendingPathComponent(String(format: "part-%03d.m4a", index))
+    }
+    return WatchRecorderStart(index: index, url: url)
+  }
+}
+
+enum WatchImportFakeRecorderError: Error { case cannotStart }
 

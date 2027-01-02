@@ -27,27 +27,12 @@ final class WatchTransferManager: NSObject, WCSessionDelegate {
   }
 
   func enqueue(recording: WatchRecording, directory: URL) {
-    guard recording.isComplete, !recording.parts.isEmpty else { return }
-    let sortedParts = recording.parts.sorted { $0.index < $1.index }
-    let count = sortedParts.count
     let outstanding = outstandingKeys()
-    for (position, part) in sortedParts.enumerated() {
-      let url = directory.appendingPathComponent(part.fileName)
-      guard FileManager.default.fileExists(atPath: url.path) else { continue }
-      let key = transferKey(recordingID: recording.id, partIndex: part.index)
+    for item in WatchTransferPlan.items(for: recording, directory: directory) {
+      let key = transferKey(recordingID: item.metadata.recordingID, partIndex: item.metadata.partIndex)
       if outstanding.contains(key) { continue }
-      if let deliveredAt = part.deliveredAt, Date().timeIntervalSince(deliveredAt) < 86_400 { continue }
-      let metadata = WatchFileMetadata(
-        recordingID: recording.id,
-        partIndex: part.index,
-        partCount: count,
-        isFinal: position == count - 1,
-        recordingStartedAt: recording.startedAt,
-        partStartedAt: part.startedAt,
-        duration: part.duration,
-        title: recording.title
-      )
-      pending.append((url, metadata.dictionary))
+      if let deliveredAt = item.deliveredAt, Date().timeIntervalSince(deliveredAt) < 86_400 { continue }
+      pending.append((item.url, item.metadata.dictionary))
     }
     flush()
   }

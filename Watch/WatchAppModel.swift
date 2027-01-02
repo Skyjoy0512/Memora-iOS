@@ -19,6 +19,8 @@ enum WatchScreen: Equatable {
   case storageStopped(TimeInterval)
   case longRecording
   case saveFailed
+  case saveUnreadable
+  case startFailed
 }
 
 enum WatchTransferStatus {
@@ -151,7 +153,11 @@ final class WatchAppModel {
 
   /// Entry point for the Control Center / Smart Stack / Action Button App Intent.
   func handleQuickRecordIntent() {
-    startQuickEntry()
+    if hasAppeared {
+      startQuickEntry()
+    } else {
+      pendingQuickEntry = true
+    }
   }
 
   // MARK: - Queries
@@ -172,12 +178,16 @@ final class WatchAppModel {
 
   // MARK: - Starting
 
+  private var incompleteRecording: WatchRecording? {
+    recordings.first { !$0.isComplete && !$0.parts.isEmpty && !engine.isPendingFailed(recordingID: $0.id) }
+  }
+
   private func startQuickEntry() {
     if isRecording {
       screen = .recording
       return
     }
-    if let incomplete = recordings.first(where: { !$0.isComplete && !$0.parts.isEmpty }) {
+    if let incomplete = incompleteRecording {
       restoreInterrupted(incomplete)
       return
     }
@@ -194,7 +204,7 @@ final class WatchAppModel {
 
   private func requestStart(quick: Bool, ignoringLowBattery: Bool) async {
     guard !isRecording, !isStartingRecording, screen != .saving else { return }
-    if let incomplete = recordings.first(where: { !$0.isComplete && !$0.parts.isEmpty }) {
+    if let incomplete = incompleteRecording {
       restoreInterrupted(incomplete)
       return
     }
@@ -235,8 +245,8 @@ final class WatchAppModel {
   private func beginNewRecording() {
     let startedAt = Date()
     do {
-      WKInterfaceDevice.current().play(.start)
       let id = try engine.startNewRecording(startedAt: startedAt)
+      WKInterfaceDevice.current().play(.start)
       syncRecordings()
       #if DEBUG
       debugLog("WATCH_DEBUG started id=\(id.uuidString)")
@@ -250,11 +260,18 @@ final class WatchAppModel {
       startTimer()
       notifications.scheduleTwoHourReminder(after: nextReminderAt)
     } catch WatchRecordingEngineError.alreadyRecording {
-      return
+      syncRecordings()
+      if recorder.isRecording {
+        isRecording = true
+        screen = .recording
+        startTimer()
+      } else {
+        screen = .startFailed
+      }
     } catch {
       recorder.deactivateSession()
       syncRecordings()
-      screen = .micUnavailable
+      screen = .startFailed
     }
   }
 
@@ -337,7 +354,13 @@ final class WatchAppModel {
   // MARK: - Parts and rotation
 
   private func rotatePart() async {
+    guard isRecording, !isFinishing, !isHandlingInterruption, !isStoppingUnexpectedly,
+          !isStartingRecording else { return }
     let outcome = await engine.rotatePart()
+    guard isRecording, !isFinishing, !isHandlingInterruption, !isStoppingUnexpectedly else {
+      syncRecordings()
+      return
+    }
     syncRecordings()
     switch outcome {
     case .rotated:
@@ -392,9 +415,12 @@ final class WatchAppModel {
       screen = .main
     case .saved(let recording):
       enqueueTransfer(recording)
+      enqueueRetriedPendingRecordings()
       beginSavingAnimation()
     case .saveFailed:
       screen = .saveFailed
+    case .unreadable:
+      screen = .saveUnreadable
     }
   }
 
@@ -405,12 +431,24 @@ final class WatchAppModel {
     switch outcome {
     case .saved(let recording):
       enqueueTransfer(recording)
+      enqueueRetriedPendingRecordings()
       beginSavingAnimation()
     case .saveFailed:
       screen = .saveFailed
+    case .unreadable:
+      screen = .saveUnreadable
     case .noRecording, .discarded:
       engine.clearActive()
       screen = .main
+    }
+  }
+
+  private func enqueueRetriedPendingRecordings() {
+    let saved = engine.retryPendingFailedRecordings()
+    guard !saved.isEmpty else { return }
+    syncRecordings()
+    for recording in saved {
+      enqueueTransfer(recording)
     }
   }
 
@@ -435,6 +473,18 @@ final class WatchAppModel {
   }
 
   func closeSaveFailure() {
+    engine.clearActive()
+    screen = .main
+    syncRecordings()
+  }
+
+  func closeSaveUnreadable() {
+    engine.clearActive()
+    screen = .main
+    syncRecordings()
+  }
+
+  func closeStartFailed() {
     screen = .main
   }
 
@@ -592,6 +642,7 @@ final class WatchAppModel {
     switch outcome {
     case .saved(let recording):
       enqueueTransfer(recording)
+      enqueueRetriedPendingRecordings()
       WKInterfaceDevice.current().play(.success)
       if showBattery {
         notifications.notifyBatteryStopped()
@@ -601,6 +652,8 @@ final class WatchAppModel {
       }
     case .saveFailed:
       screen = .saveFailed
+    case .unreadable:
+      screen = .saveUnreadable
     case .noRecording, .discarded:
       engine.clearActive()
       screen = .main
@@ -696,8 +749,12 @@ final class WatchAppModel {
       debugLog("WATCH_DEBUG ack before id=\(id.uuidString) files=\(audioFilesExist(for: recording))")
       #endif
       recording.savedOnPhoneAt = Date()
-      try? store.update(recording)
-      store.deleteAudio(for: id)
+      do {
+        try store.update(recording)
+        store.deleteAudio(for: recording)
+      } catch {
+        // Keep the audio until the saved state can be persisted.
+      }
       syncRecordings()
       #if DEBUG
       debugLog("WATCH_DEBUG ack after id=\(id.uuidString) files=\(audioFilesExist(for: recording))")

@@ -194,9 +194,19 @@ final class WatchAudioImportCoordinator {
     try? FileManager.default.removeItem(at: combinedURL)
     do {
       try await concatenate(sorted.map(\.audioURL), combinedURL)
-    } catch {
+    } catch let error as AudioConcatenatorError {
       try? FileManager.default.removeItem(at: combinedURL)
-      return .unreadable
+      switch error {
+      case .unreadablePart, .noAudioTrack:
+        return .unreadable
+      case .noParts, .cannotCreateExportSession:
+        return .saveFailed
+      }
+    } catch {
+      // Disk pressure or an interrupted export is retried on the next pass;
+      // it does not mean the Watch audio is unreadable.
+      try? FileManager.default.removeItem(at: combinedURL)
+      return .saveFailed
     }
     guard canImportNow(model) else {
       try? FileManager.default.removeItem(at: combinedURL)
