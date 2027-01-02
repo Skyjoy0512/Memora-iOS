@@ -1651,6 +1651,11 @@ Memory の導線、モデルの実行・キャンセル・通知・BGTask 更新
   （台帳記録・別iPhone保持・台帳不能時無削除、復元成功通知の順序、NFC/NFD、
   旧ASCII/短いパスワード/旧平文復元、UIソース検査を含む）。
 - `ShareInboxChecks` 単独合格（欠損ファイルを invalidIDs として返す検証を含む）。
+- `bash tools/checks/run-quality-checks.sh --output-dir /private/var/folders/kn/pl6b3wk524g4lzd0l9nvg3c00000gn/T/opencode/quality-backup-final`
+  を実行し46スイート中42件合格。Macロック中に失敗した3件
+  （next-generation、optimization、protected-storage）はロック解除後に個別再実行して合格。
+  attachment-partition-import は検査スクリプトが本番の `ProtectedDataGate` を
+  取り込むよう修正して合格し、最終的に全46スイート合格。
 - Debug/Release の `bitrig build` 成功（既存警告3件）。
 
 ### シミュレーター画面確認（テストデータのみ）
