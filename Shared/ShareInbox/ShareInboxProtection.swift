@@ -17,7 +17,33 @@ enum ShareInboxProtection {
   }
 
   static func finishWriting(_ url: URL) throws {
+    #if DEBUG
+    if failFinishWritingForTesting {
+      failFinishWritingForTesting = false
+      throw CocoaError(.fileWriteUnknown)
+    }
+    #endif
     try applyTree(url, type: .complete)
+  }
+
+  #if DEBUG
+  nonisolated(unsafe) static var failFinishWritingForTesting = false
+  #endif
+
+  static let pendingRetryName = ".protection-pending"
+
+  static func markPendingRetry(_ root: URL) {
+    let file = root.appendingPathComponent(pendingRetryName)
+    try? Data("1".utf8).write(to: file, options: .atomic)
+    try? protectWhileWriting(file)
+  }
+
+  static func hasPendingRetry(_ root: URL) -> Bool {
+    FileManager.default.fileExists(atPath: root.appendingPathComponent(pendingRetryName).path)
+  }
+
+  static func clearPendingRetry(_ root: URL) {
+    try? FileManager.default.removeItem(at: root.appendingPathComponent(pendingRetryName))
   }
 
   /// Applies the final protection to a folder and everything already inside.
@@ -36,18 +62,28 @@ enum ShareInboxProtection {
   }
 
   private static func applyTree(_ url: URL, type: FileProtectionType) throws {
-    try applyProtection(to: url, type: type)
-    try excludeFromBackup(url)
+    // Children first: once a directory is complete-protected, changing its
+    // existing children can be refused on the host.
     guard let enumerator = FileManager.default.enumerator(
       at: url,
       includingPropertiesForKeys: [.isSymbolicLinkKey]
-    ) else { return }
+    ) else {
+      try applyProtection(to: url, type: type)
+      try excludeFromBackup(url)
+      return
+    }
+    var items: [URL] = []
     for case let item as URL in enumerator {
       let values = try? item.resourceValues(forKeys: [.isSymbolicLinkKey])
       guard values?.isSymbolicLink != true else { continue }
-      try applyProtection(to: item, type: type)
-      try excludeFromBackup(item)
+      items.append(item)
     }
+    for item in items.reversed() {
+      try excludeFromBackup(item)
+      try applyProtection(to: item, type: type)
+    }
+    try excludeFromBackup(url)
+    try applyProtection(to: url, type: type)
   }
 
   private static func applyProtection(to url: URL, type: FileProtectionType) throws {
