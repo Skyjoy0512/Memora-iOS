@@ -25,6 +25,14 @@ struct RecordLedgerKey: Hashable, Sendable {
   var id: UUID
 }
 
+/// Which clock a commit uses for records it inserts or changes. Ordinary edits
+/// advance `updated_at` to the commit time; legacy imports and backup restores
+/// keep the record's own timestamp, as the first migration does.
+enum RecordLedgerTimestampPolicy: Sendable {
+  case changeTime
+  case recordTime
+}
+
 extension RecordLedgerRow {
   var key: RecordLedgerKey { RecordLedgerKey(kind: kind, id: id) }
 }

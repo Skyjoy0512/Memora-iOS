@@ -104,7 +104,8 @@ enum RecordStore {
       // never be migrated without also recording that it was. Recheck both
       // under the write lock so a queued or external write wins over legacy.
       if try commitIfCurrent(writes: [(key, legacy), (marker, Data("1".utf8))], removing: [],
-                             expecting: [(key, nil), (marker, nil)]) {
+                             expecting: [(key, nil), (marker, nil)],
+                             timestampPolicy: .recordTime) {
         return .data(legacy)
       }
     } catch {
@@ -170,7 +171,8 @@ enum RecordStore {
     writes: [(key: String, data: Data)],
     removing removals: [String],
     expecting expected: [(key: String, data: Data?)],
-    timingLabel: String? = nil
+    timingLabel: String? = nil,
+    timestampPolicy: RecordLedgerTimestampPolicy = .changeTime
   ) throws -> Bool {
     let revisions = dataWriteRevisions(for: writes.map(\.key) + removals)
     let waitStartedAt = Date()
@@ -182,7 +184,8 @@ enum RecordStore {
       #endif
       let writeStartedAt = Date()
       do {
-        let result = try commitDocumentsLocked(writes: writes, removing: removals, expecting: expected)
+        let result = try commitDocumentsLocked(writes: writes, removing: removals, expecting: expected,
+                                                timestampPolicy: timestampPolicy)
         #if canImport(UIKit)
         if let timingLabel {
           RecordStore.recordTiming(timingLabel, phase: "SQLite書込", startedAt: writeStartedAt)
@@ -224,8 +227,12 @@ enum RecordStore {
         return
       }
       do {
-        _ = try commitDocumentsLocked(writes: [(key, data)], removing: [], expecting: [],
-                                      consumesInjectedFailure: false)
+        let landed = try commitDocumentsLocked(writes: [(key, data)], removing: [], expecting: [],
+                                                consumesInjectedFailure: false)
+        guard landed else {
+          Task { @MainActor in onFailure?() }
+          return
+        }
       } catch {
         Task { @MainActor in onFailure?() }
       }
@@ -244,9 +251,8 @@ enum RecordStore {
       let succeeded: Bool
       do {
         let data = try JSONEncoder().encode(value)
-        _ = try commitDocumentsLocked(writes: [(key, data)], removing: [], expecting: [],
-                                      consumesInjectedFailure: false)
-        succeeded = true
+        succeeded = try commitDocumentsLocked(writes: [(key, data)], removing: [], expecting: [],
+                                              consumesInjectedFailure: false)
       } catch {
         succeeded = false
       }
@@ -267,9 +273,8 @@ enum RecordStore {
     queue.async {
       let succeeded: Bool
       do {
-        _ = try commitDocumentsLocked(writes: [(key, data)], removing: [], expecting: [],
-                                      consumesInjectedFailure: false)
-        succeeded = true
+        succeeded = try commitDocumentsLocked(writes: [(key, data)], removing: [], expecting: [],
+                                              consumesInjectedFailure: false)
       } catch {
         succeeded = false
       }
@@ -319,9 +324,12 @@ enum RecordStore {
   static func commitNow(
     writes: [(key: String, data: Data)],
     removing removals: [String],
-    timingLabel: String? = nil
+    timingLabel: String? = nil,
+    timestampPolicy: RecordLedgerTimestampPolicy = .changeTime
   ) throws {
-    _ = try commitIfCurrent(writes: writes, removing: removals, expecting: [], timingLabel: timingLabel)
+    let landed = try commitIfCurrent(writes: writes, removing: removals, expecting: [],
+                                     timingLabel: timingLabel, timestampPolicy: timestampPolicy)
+    guard landed else { throw RecordRowArchive.Failure.conflict }
   }
 
 
@@ -331,10 +339,14 @@ enum RecordStore {
     removing removals: [String]
   ) async throws {
     let revisions = dataWriteRevisions(for: writes.map(\.key) + removals)
-    try await withCheckedThrowingContinuation { continuation in
+    try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
       queue.async {
         do {
-          try commitDocumentsLocked(writes: writes, removing: removals, expecting: [])
+          let landed = try commitDocumentsLocked(writes: writes, removing: removals, expecting: [])
+          guard landed else {
+            continuation.resume(throwing: RecordRowArchive.Failure.conflict)
+            return
+          }
           continuation.resume()
         } catch {
           continuation.resume(throwing: error)
@@ -353,6 +365,7 @@ enum RecordStore {
     removing removals: [String],
     expecting expected: [(key: String, data: Data?)],
     meetingLedger: RecordMeetingLedgerInput? = nil,
+    timestampPolicy: RecordLedgerTimestampPolicy = .changeTime,
     consumesInjectedFailure: Bool = true
   ) throws -> Bool {
 #if DEBUG
@@ -368,7 +381,8 @@ enum RecordStore {
       removals: removals,
       meeting: meetingLedger,
       initialEntries: preparation.initialEntries,
-      now: now
+      now: now,
+      timestampPolicy: timestampPolicy
     )
     let landed = try LocalStore.shared.applyBatch(
       writes: preparation.writes,
@@ -409,8 +423,7 @@ enum RecordStore {
       else if case .data(let stored) = LocalStore.shared.readOutcome(key) { data = stored }
       else { return false }
       guard matches(data) else { return false }
-      _ = try commitDocumentsLocked(writes: [], removing: [key], expecting: [])
-      return true
+      return try commitDocumentsLocked(writes: [], removing: [key], expecting: [])
     }
     if removed { pendingDataWrites.removeValue(forKey: key) }
   }

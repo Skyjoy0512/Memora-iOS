@@ -155,6 +155,7 @@ extension MemoraModel {
     meetings: [Meeting]? = nil,
     prepared: [UUID: Data] = [:],
     timingLabel: String? = nil,
+    timestampPolicy: RecordLedgerTimestampPolicy = .changeTime,
     _ build: () throws -> [(key: String, data: Data)],
     removing: [String] = []
   ) -> Bool {
@@ -163,9 +164,11 @@ extension MemoraModel {
       let persistableMeetings = meetings.map(persistableMeetings)
       if let persistableMeetings {
         try RecordStore.commitNow(writes: try build(), removing: removing, meetings: persistableMeetings,
-                                  prepared: prepared, timingLabel: timingLabel)
+                                  prepared: prepared, timingLabel: timingLabel,
+                                  timestampPolicy: timestampPolicy)
       } else {
-        try RecordStore.commitNow(writes: try build(), removing: removing, timingLabel: timingLabel)
+        try RecordStore.commitNow(writes: try build(), removing: removing, timingLabel: timingLabel,
+                                  timestampPolicy: timestampPolicy)
       }
       return true
     } catch {

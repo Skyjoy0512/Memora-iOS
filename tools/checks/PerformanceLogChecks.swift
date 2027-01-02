@@ -98,3 +98,10 @@ final class LocalStore: Sendable {
 }
 
 extension Bundle { var appVersion: String { "fixture" } }
+
+enum MediaFiles {
+  static func resolve(_ name: String) -> URL? { nil }
+  static func reference(for url: URL) -> String? { nil }
+  static func writePhoto(_ data: Data) -> String? { nil }
+  static func deletePhoto(_ name: String) {}
+}

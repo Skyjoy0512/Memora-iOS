@@ -409,7 +409,7 @@ extension MemoraModel {
       let knowledgeSnapshot = knowledge.sanitized()
       let existingKnowledgeKeys = try KnowledgeStore.storedKeys()
       let knowledgeRows = try KnowledgeStore.encodedRows(knowledgeSnapshot)
-      let stored = persistBatch(meetings: manifest.meetings, {
+      let stored = persistBatch(meetings: manifest.meetings, timestampPolicy: .recordTime, {
         [
           (key: StorageKey.spaces, data: try RecordStore.encoded(manifest.spaces)),
           (key: StorageKey.tasks, data: try RecordStore.encoded(manifest.tasks)),

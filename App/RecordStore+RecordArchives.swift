@@ -8,6 +8,7 @@ struct RecordMeetingLedgerInput: Sendable {
   var changed: [UUID] = []
   var removed: [UUID] = []
   var presentIDs: Set<UUID> = []
+  var recordTime: [(id: UUID, timestamp: Date)] = []
 }
 
 struct RecordCollectionDiff: Sendable {
@@ -59,7 +60,8 @@ enum RecordArchiveTransaction {
     removals: [String],
     meeting: RecordMeetingLedgerInput?,
     initialEntries: [RecordKind: [RecordJSONArray.Entry]],
-    now: Date
+    now: Date,
+    timestampPolicy: RecordLedgerTimestampPolicy = .changeTime
   ) throws -> [RecordLedgerMutation] {
     let store = LocalStore.shared
     var newDocuments: [String: Data?] = [:]
@@ -111,7 +113,11 @@ enum RecordArchiveTransaction {
       let oldByID = Dictionary(diff.oldEntries.map { ($0.id, $0.payload) }, uniquingKeysWith: { first, _ in first })
       let newIDs = Set(diff.newEntries.map(\.id))
       for entry in diff.newEntries {
-        if let oldPayload = oldByID[entry.id], RecordJSONArray.equivalent(oldPayload, entry.payload) {
+        if timestampPolicy == .recordTime {
+          upsert(kind, entry.id, at: kind.migrationTimestamp(from: entry.payload))
+          continue
+        }
+        if let oldPayload = oldByID[entry.id], kind.payloadsEquivalent(oldPayload, entry.payload) {
           continue
         }
         upsert(kind, entry.id, at: now)
@@ -125,6 +131,9 @@ enum RecordArchiveTransaction {
       presentIDs[.meeting] = meeting.presentIDs
       for item in meeting.initial {
         upsert(.meeting, item.id, at: item.timestamp, mode: .insertIfAbsent)
+      }
+      for item in meeting.recordTime {
+        upsert(.meeting, item.id, at: item.timestamp)
       }
       for id in meeting.changed {
         upsert(.meeting, id, at: now)
@@ -275,13 +284,18 @@ enum RecordArchiveTransaction {
     onComplete: (@MainActor () -> Void)? = nil
   ) {
     RecordStore.queue.async {
-      do {
-        for kind in RecordKind.allCases where kind != .meeting && kinds.contains(kind) {
+      var failed = false
+      for kind in RecordKind.allCases where kind != .meeting && kinds.contains(kind) {
+        do {
           try stageCollectionLocked(kind)
+        } catch {
+          failed = true
         }
-        if let onComplete { Task { @MainActor in onComplete() } }
-      } catch {
+      }
+      if failed {
         if let onFailure { Task { @MainActor in onFailure() } }
+      } else if let onComplete {
+        Task { @MainActor in onComplete() }
       }
     }
   }
@@ -308,10 +322,13 @@ enum RecordArchiveTransaction {
     case .data(let data):
       legacyData = data
     }
-    guard let entries = try? RecordJSONArray.entries(in: legacyData) else {
+    let entries: [RecordJSONArray.Entry]
+    do {
+      entries = try RecordJSONArray.entries(in: legacyData)
+    } catch {
       // Unreadable legacy bytes are left where they are; never migrate them as
-      // an empty collection.
-      return
+      // an empty collection, and report the failure instead of skipping it.
+      throw RecordRowArchive.Failure.unreadable
     }
     let change = try RecordRowArchive.change(from: nil, to: entries, kind: kind, collection: legacyData)
     var writes: [(key: String, data: Data)] = [
@@ -422,8 +439,12 @@ enum RecordArchiveTransaction {
             if let onFailure { Task { @MainActor in onFailure() } }
             return
           case .data(let data):
-            guard let parsed = try? RecordJSONArray.entries(in: data) else { continue }
-            entries = parsed
+            do {
+              entries = try RecordJSONArray.entries(in: data)
+            } catch {
+              if let onFailure { Task { @MainActor in onFailure() } }
+              return
+            }
           }
         }
         for entry in entries {

@@ -1575,3 +1575,12 @@ Memory の導線、モデルの実行・キャンセル・通知・BGTask 更新
 - `docs/SYNC_CONTRACT.md` を追加し、8種類の記録、UUID、行文書・manifest・旧データ退避の保存形式、台帳の日時と削除、音声・写真・資料の相対ファイル名、端末固有・端末外不出の項目（位置情報、`contactIdentifier`、`calendarEventID`/`calendarSeriesID`、健康データ、APIキー）を整理した。
 - `docs/ARCHITECTURE.md` の Local-first data を、1件ごとのアーカイブ、`record_ledger`、自動移行、バックアップ互換、同期対象外の境界に合わせて更新した。
 - この段階は文書のみの変更で、アプリ本体のコード・ビルド番号・検査結果は段階2と同じ。実機、実同期（CloudKit等）、有料AI・実APIは未実行/未確認。
+
+## 2027-01-02 同期準備の3点修正（旧データ差分・復元日時・重複ID）
+
+- **旧データの変更判定**: 生JSON比較をやめ、記録モデルとしてデコードした内容で比較する `RecordPayloadEquivalence` を追加した。旧データに後から追加された項目が既定値で補われるだけなら未変更として行バイトと台帳 `updated_at` を維持する（タスク・フォルダ・人物・ジャーナル・資料・文書・フォルダ内チャットの7種類）。人物・ジャーナルの旧データでプライバシー欠落時の既定日時をUnix epoch 0に固定し、比較が毎回変わらないようにした。
+- **復元・取り込みの日時**: `RecordLedgerTimestampPolicy` を追加し、バックアップ復元と旧 `UserDefaults` 取り込みでは記録自身の日時（移行時と同じ規則、会議を含み、保存済み一覧が空でも）を使い、同じIDの `deleted_at` をNULLに戻す。ゴミ箱からの復元・取り消しは従来どおり操作時刻。`docs/SYNC_CONTRACT.md` に明記した。
+- **重複IDと失敗通知**: `RecordJSONArray.entries` は同一内容の重複IDを1件にまとめ、内容が異なる重複は後続に新しいUUIDを割り当てる。`legacyKey` は元バイト列のまま保持する。旧データ移行の解析失敗は保存失敗通知へ報告し、`RecordStore.commitNow` / `save` などはトランザクションのfalseを失敗として扱う。
+- **検証**: `run-record-ledger-checks.sh`、`run-record-collection-archive-checks.sh`、`run-meeting-archive-checks.py --counts 100`、`run-meeting-row-staging-checks.py --counts 100`、`run-async-persistence-checks.py`、`run-local-store-checks.py`、`run-backup-restore-checks.sh` 合格。追加で `run-optimization-checks.py`、`run-person-privacy-checks.sh`、`run-person-journal-checks.sh`、`run-person-task-checks.sh` 合格。テストは実モデルと後から追加された項目を欠く旧JSONを使い、5件移行後に1件編集して残り4件の行バイトと `updated_at` 不変、重複ID移行後の編集、復元日時と墓標解除、UserDefaults取り込み日時、false返却の失敗扱いを確認した。
+- **ビルド**: Debug `1798856353972-EBA3A1E4` / Release `1798856906752-4FE77171`（iOS Simulator、成功、既知 warning 3件、エラー0）。
+- **境界**: 実機確認は `Device Pending`。実同期（CloudKit等）・有料AI・実APIは未使用/未実行。UI変更なしのためE2E・画面確認は未実行。

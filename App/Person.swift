@@ -38,6 +38,14 @@ extension Person {
     topicNames = try container.decodeIfPresent([String: String].self, forKey: .topicNames)
     contactIdentifier = try container.decodeIfPresent(String.self, forKey: .contactIdentifier)
     photoData = try container.decodeIfPresent(Data.self, forKey: .photoData)
-    privacy = try container.decodeIfPresent(RecordPrivacy.self, forKey: .privacy) ?? RecordPrivacy(classification: .personal)
+    privacy = try container.decodeIfPresent(RecordPrivacy.self, forKey: .privacy) ?? Self.legacyPrivacy
+  }
+
+  /// Older records have no privacy value. Give that missing value a stable
+  /// timestamp so decoding the same legacy bytes twice stays equal.
+  private static var legacyPrivacy: RecordPrivacy {
+    var privacy = RecordPrivacy(classification: .personal)
+    privacy.updatedAt = Date(timeIntervalSince1970: 0)
+    return privacy
   }
 }

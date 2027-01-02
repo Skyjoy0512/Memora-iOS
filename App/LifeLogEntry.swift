@@ -66,7 +66,7 @@ extension LifeLogEntry {
     endDate = try container.decodeIfPresent(Date.self, forKey: .endDate)
     latitude = try container.decodeIfPresent(Double.self, forKey: .latitude)
     longitude = try container.decodeIfPresent(Double.self, forKey: .longitude)
-    privacy = try container.decodeIfPresent(RecordPrivacy.self, forKey: .privacy) ?? RecordPrivacy()
+    privacy = try container.decodeIfPresent(RecordPrivacy.self, forKey: .privacy) ?? Self.legacyPrivacy
     personIDs = Array(Set(try container.decodeIfPresent([UUID].self, forKey: .personIDs) ?? []))
       .sorted { $0.uuidString < $1.uuidString }
     promptQuestion = try container.decodeIfPresent(String.self, forKey: .promptQuestion)
@@ -74,11 +74,29 @@ extension LifeLogEntry {
     if let name = try container.decodeIfPresent(String.self, forKey: .photoFileName) {
       photoFileName = name
     } else if let legacy = try container.decodeIfPresent(Data.self, forKey: .photoData) {
-      // Written out the first time the entry is read.
-      photoFileName = MediaFiles.writePhoto(legacy)
+      // Written out the first time the entry is read. A comparison decode must
+      // not write a second copy of the same legacy photo.
+      photoFileName = decoder.userInfo[Self.comparisonKey] != nil ? nil : MediaFiles.writePhoto(legacy)
     } else {
       photoFileName = nil
     }
+  }
+
+  /// Older entries have no privacy value; keep that missing value stable so a
+  /// legacy payload decodes the same way every time it is compared.
+  private static var legacyPrivacy: RecordPrivacy {
+    var privacy = RecordPrivacy()
+    privacy.updatedAt = Date(timeIntervalSince1970: 0)
+    return privacy
+  }
+
+  private static let comparisonKey = CodingUserInfoKey(rawValue: "memora.lifelog.comparison")!
+
+  /// Decodes a stored payload without the legacy inline-photo write side effect.
+  static func comparable(from data: Data) -> LifeLogEntry? {
+    let decoder = JSONDecoder()
+    decoder.userInfo[comparisonKey] = true
+    return try? decoder.decode(LifeLogEntry.self, from: data)
   }
 
   func encode(to encoder: Encoder) throws {
