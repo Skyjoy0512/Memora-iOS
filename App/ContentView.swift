@@ -59,8 +59,13 @@ struct ContentView: View {
     .overlay { lockOverlay }
     .onAppear {
       appLock.lockIfEnabled()
+      model.isWatchImportLocked = appLock.isLocked
       if model.isFreshInstall { WhatsNewSheet.markSeen() }
       presentWhatsNewIfReady()
+    }
+    .onChange(of: appLock.isLocked) { _, locked in
+      model.isWatchImportLocked = locked
+      if !locked { Task { await model.processPendingWatchAudioImports() } }
     }
     .onChange(of: whatsNewEligible) { _, eligible in
       if eligible { presentWhatsNewIfReady() }
@@ -329,6 +334,7 @@ struct ContentView: View {
       if phase == .active || phase == .background { model.recordSummaryLifecycle() }
       if phase == .active {
         model.scheduleWidgetSnapshot()
+        Task { await model.processPendingWatchAudioImports() }
         Task { await model.resumeAfterProtectedDataAvailable() }
         Task { await WeeklyBackupService.exportIfDue(model: model) }
         model.resumePendingSummariesIfNeeded()

@@ -16,6 +16,7 @@ struct AudioImportChecks {
     try await restoreDuringImport(root)
     try await pickerAcrossRestore(root)
     try infographicCodec()
+    try await WatchAudioImportChecks.run(root)
     let backup = try String(contentsOfFile: "App/MemoraModel+Backup.swift", encoding: .utf8)
     precondition(backup.components(separatedBy: "try beginBackupRestore()").count == 2)
     precondition(backup.contains("try beginBackupRestore()\n    defer { isRestoring = false }"))

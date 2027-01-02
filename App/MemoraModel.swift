@@ -579,6 +579,13 @@ final class MemoraModel {
   var recordingInterruptionMessage: String?
   var microphonePermissionDenied = false
   var isImporting = false
+  /// Last time a recording arrived from the paired Apple Watch.
+  var watchLastReceivedAt: Date?
+  /// Recordings from the Watch waiting in the dedicated inbox.
+  var watchPendingImportCount = 0
+  @ObservationIgnored var watchAudioImportCoordinator: WatchAudioImportCoordinator?
+  @ObservationIgnored var watchConnectivity: PhoneWatchConnectivity?
+  @ObservationIgnored var isWatchImportLocked = false
   /// Shown as indeterminate while the copy cannot be measured.
   var importProgress: Double?
   /// The height of the floating controls within the tab's safe area.

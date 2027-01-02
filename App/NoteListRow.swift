@@ -121,11 +121,13 @@ struct NoteListRow: View {
     if typeSize.isAccessibilitySize {
       VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
         statusChip(status)
+        if meeting.source == .appleWatch { watchLabel }
         if let folder { folderLabel(folder) }
       }
     } else {
       HStack(alignment: .center, spacing: MemoraSpacing.sm) {
         statusChip(status)
+        if meeting.source == .appleWatch { watchLabel }
         if let folder { folderLabel(folder) }
       }
     }
@@ -149,6 +151,13 @@ struct NoteListRow: View {
     .frame(minHeight: 24)
     .background(MemoraPalette.statusChipBackground,
                 in: RoundedRectangle(cornerRadius: MemoraRadius.small, style: .continuous))
+  }
+
+  private var watchLabel: some View {
+    Text("Apple Watch")
+      .font(MemoraTypography.metadata)
+      .foregroundStyle(secondaryColor)
+      .lineLimit(1)
   }
 
   private func folderLabel(_ name: String) -> some View {
@@ -196,6 +205,7 @@ struct NoteListRow: View {
     var parts = [meeting.displayTitle, scheduleText]
     if let folderName, !folderName.isEmpty { parts.append(folderName) }
     parts.append(statusPresentation.title)
+    if meeting.source == .appleWatch { parts.append("Apple Watch") }
     return parts.joined(separator: "、")
   }
 

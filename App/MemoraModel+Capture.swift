@@ -312,6 +312,7 @@ extension MemoraModel {
     }
     // Files handed over during the recording wait until now.
     Task { await processPendingImports() }
+    Task { await processPendingWatchAudioImports() }
   }
 
   func completeCaptureDismissal() {
@@ -374,6 +375,7 @@ extension MemoraModel {
     recordingInterruptionMessage = nil
     resetRecordingClock()
     await endLiveActivity()
+    await processPendingWatchAudioImports()
   }
 
   /// Stops the microphone, the live transcript and both tickers. Shared by

@@ -17,17 +17,29 @@ extension MemoraModel {
   /// and records its real length. The file work runs off the main actor, and a
   /// failed import leaves nothing behind.
   @discardableResult
-  func importAudio(from sourceURL: URL, spaceID: UUID? = nil, importContext: LocalImportContext? = nil) async -> UUID? {
-    guard !isImporting, !isRestoring, isStoreWritable() else { return nil }
+  func importAudio(
+    from sourceURL: URL,
+    spaceID: UUID? = nil,
+    importContext: LocalImportContext? = nil,
+    recordingID: UUID? = nil,
+    recordingStartedAt: Date? = nil,
+    title: String? = nil,
+    source: MeetingSource? = nil,
+    openRecord: Bool = true,
+    reportsErrors: Bool = true
+  ) async -> UUID? {
+    guard !isImporting, !isRestoring, !isRecording, currentTeamID == nil, isStoreWritable() else { return nil }
     guard spaceID == nil || ProjectFiling.existingProject(spaceID, in: spaces) != nil else {
-      importErrorMessage = "保存先のフォルダが見つかりません。開き直してください。"
+      if reportsErrors {
+        importErrorMessage = "保存先のフォルダが見つかりません。開き直してください。"
+      }
       return nil
     }
     guard let context = importContext ?? LocalImportContext(projectID: spaceID, in: self),
           context.projectID == spaceID, context.isCurrent(in: self) else { return nil }
     isImporting = true
     importProgress = nil
-    importErrorMessage = nil
+    if reportsErrors { importErrorMessage = nil }
     defer { isImporting = false }
 
     let hasSecurityScope = sourceURL.startAccessingSecurityScopedResource()
@@ -70,15 +82,17 @@ extension MemoraModel {
       }
     }.value
 
-    let title = sourceURL.deletingPathExtension().lastPathComponent
+    let fileTitle = sourceURL.deletingPathExtension().lastPathComponent
+    let resolvedTitle = (title?.trimmingCharacters(in: .whitespacesAndNewlines)).flatMap { $0.isEmpty ? nil : $0 }
+      ?? (fileTitle.isEmpty ? "取り込んだ音声" : fileTitle)
     switch outcome {
     case .imported(let destination, let duration, let recordedAt):
       var meeting = Meeting(
-        id: UUID(),
-        title: title.isEmpty ? "取り込んだ音声" : title,
+        id: recordingID ?? UUID(),
+        title: resolvedTitle,
         createdAt: .now,
         duration: duration,
-        source: .importFile,
+        source: source ?? .importFile,
         status: .waitingForTranscription,
         summary: "",
         keyPoints: [],
@@ -88,7 +102,7 @@ extension MemoraModel {
         spaceID: ProjectFiling.existingProject(spaceID, in: spaces),
         audioURL: destination
       )
-      meeting.recordedAt = recordedAt
+      meeting.recordedAt = recordingStartedAt ?? recordedAt
       meeting.libraryVisibility = meeting.spaceID == nil ? .visible : .projectOnly
       let candidate = [meeting] + meetings
       guard context.isCurrent(in: self, allowsRemovedProject: true),
@@ -96,7 +110,9 @@ extension MemoraModel {
         if !MediaFiles.delete(destination) {
           deletionFailureMessage = "保存できなかった音声を削除できませんでした。"
         }
-        importErrorMessage = "音声を保存できませんでした。元のファイルは変更していません。空き容量を確認して、もう一度取り込んでください。"
+        if reportsErrors {
+          importErrorMessage = "音声を保存できませんでした。元のファイルは変更していません。空き容量を確認して、もう一度取り込んでください。"
+        }
         return nil
       }
       meetings = candidate
@@ -105,20 +121,28 @@ extension MemoraModel {
       }
       // No sheet is closing here, so the offer can be shown right away.
       noteRealSaveForSampleCleanup()
-      presentPendingSampleCleanupIfNeeded()
+      if openRecord {
+        presentPendingSampleCleanupIfNeeded()
+      }
       importProgress = 1
       isImporting = false
-      InteractionFeedback.shared.send(.success)
-      openSavedMeeting(meeting.id)
+      if openRecord {
+        InteractionFeedback.shared.send(.success)
+        openSavedMeeting(meeting.id)
+      }
       startTranscription(meeting.id, automaticallySummarize: true)
       return meeting.id
     case .unreadable:
       isImporting = false
-      importErrorMessage = "この音声は再生できないため取り込めませんでした。別のファイルをお試しください。"
+      if reportsErrors {
+        importErrorMessage = "この音声は再生できないため取り込めませんでした。別のファイルをお試しください。"
+      }
       return nil
     case .failed:
       isImporting = false
-      importErrorMessage = "音声を読み込めませんでした。ファイル形式と空き容量を確認してください。"
+      if reportsErrors {
+        importErrorMessage = "音声を読み込めませんでした。ファイル形式と空き容量を確認してください。"
+      }
       return nil
     }
   }

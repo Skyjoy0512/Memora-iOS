@@ -58,6 +58,7 @@ final class MemoraModel {
   var projectFilingNotice: String?
   var openedMeetingID: UUID?
   var isRecording = false
+  var isWatchImportLocked = false
   var isSavingCapture = false
   var recordingDraft: UUID?
   var isImportingShareInbox = false

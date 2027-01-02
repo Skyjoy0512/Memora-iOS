@@ -10,6 +10,9 @@ import UserNotifications
 @MainActor
 final class MemoraAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
   let model = MemoraAppRuntime.shared.model
+  #if DEBUG
+  private var watchImportDebugTimer: Timer?
+  #endif
 
   /// Starts the location logger outside the view tree, so a background relaunch
   /// still receives location events. It does nothing unless the setting is on.
@@ -37,6 +40,10 @@ final class MemoraAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificati
       name: UserDefaults.didChangeNotification, object: nil)
     // The Journal's automatic location logger is no longer started. Its stored
     // entries and any log files already written are kept and still imported.
+    model.startWatchAudioImport()
+    #if DEBUG
+    watchImportDebugTimer = WatchImportDebugFixture.startWatcher(on: model)
+    #endif
     model.summaryBackgroundScheduler.registerContinuedProcessing()
     BGTaskScheduler.shared.register(forTaskWithIdentifier: MemoraModel.backgroundSummaryTaskID, using: .main) { [model] task in
       guard let task = task as? BGProcessingTask else { return }

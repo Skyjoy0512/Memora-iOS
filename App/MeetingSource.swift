@@ -5,6 +5,8 @@ enum MeetingSource: String, Hashable, Codable {
   case importFile
   /// A phone call placed from Memora.
   case call
+  /// A recording made on the paired Apple Watch.
+  case appleWatch
 
   var label: String {
     switch self {
@@ -14,6 +16,8 @@ enum MeetingSource: String, Hashable, Codable {
       "取り込み"
     case .call:
       "通話"
+    case .appleWatch:
+      "Apple Watch"
     }
   }
 
@@ -22,6 +26,7 @@ enum MeetingSource: String, Hashable, Codable {
     case .recording: .waveform
     case .importFile: .waveform
     case .call: .phoneFill
+    case .appleWatch: .waveform
     }
   }
 }

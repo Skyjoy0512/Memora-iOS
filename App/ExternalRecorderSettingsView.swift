@@ -1,9 +1,15 @@
 import SwiftUI
+#if DEBUG
+import UniformTypeIdentifiers
+#endif
 
 struct ExternalRecorderSettingsView: View {
   @Environment(MemoraModel.self) private var model
   @State private var isOmiPresented = false
   @State private var forcePairing = false
+  #if DEBUG
+  @State private var isDebugWatchImporterPresented = false
+  #endif
 
   var body: some View {
     MemoraForm {
@@ -25,6 +31,23 @@ struct ExternalRecorderSettingsView: View {
           }
         }
       }
+      Section {
+        watchInfoRow(
+          title: "Watchの録音を受け取れます",
+          detail: watchLastReceivedText
+        )
+        watchInfoRow(
+          title: "取り込み待ち \(model.watchPendingImportCount)件",
+          detail: model.watchPendingImportCount > 0
+            ? "このiPhoneの録音が終わると取り込みます。"
+            : "Watchで録音した音声は、届きしだい取り込みます。"
+        )
+      } header: {
+        MemoraFormHeader {
+          Text("Apple Watch")
+        }
+      }
+
       Section {
         Button {
           forcePairing = false
@@ -111,6 +134,23 @@ struct ExternalRecorderSettingsView: View {
         }
       }
 
+      #if DEBUG
+      Section {
+        Button {
+          isDebugWatchImporterPresented = true
+        } label: {
+          importRowLabel(icon: .squareAndArrowDown, title: "テスト用の録音を受け取る",
+                         detail: "選んだ音声ファイルを、Watchから届いた録音として取り込みます")
+        }
+        .buttonStyle(MemoraRowButtonStyle())
+        .memoraEnter()
+      } header: {
+        MemoraFormHeader {
+          Text("テスト用")
+        }
+      }
+      #endif
+
       Section {
         upcomingRow("オフラインの録音をまとめて受け取る")
         upcomingRow("デバイスの更新")
@@ -124,6 +164,16 @@ struct ExternalRecorderSettingsView: View {
     .navigationBarTitleDisplayMode(.inline)
     .memoraBackButton()
     .memoraScreenEntrance()
+    #if DEBUG
+    .fileImporter(
+      isPresented: $isDebugWatchImporterPresented,
+      allowedContentTypes: [.audio],
+      allowsMultipleSelection: false
+    ) { result in
+      guard case .success(let urls) = result, let url = urls.first else { return }
+      receiveDebugWatchRecording(from: url)
+    }
+    #endif
     .fullScreenCover(isPresented: $isOmiPresented, onDismiss: { forcePairing = false }) {
       if !forcePairing && (OmiPairingManager.hasRememberedDevice || model.omiPairingManager.details != nil) {
         NavigationStack {
@@ -138,6 +188,59 @@ struct ExternalRecorderSettingsView: View {
         OmiPairingView(manager: model.omiPairingManager)
       }
     }
+  }
+
+  #if DEBUG
+  private func receiveDebugWatchRecording(from url: URL) {
+    let accessing = url.startAccessingSecurityScopedResource()
+    defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+    let fileExtension = url.pathExtension.isEmpty ? "m4a" : url.pathExtension
+    let temporary = FileManager.default.temporaryDirectory
+      .appendingPathComponent("watch-debug-\(UUID().uuidString).\(fileExtension)")
+    do {
+      try FileManager.default.copyItem(at: url, to: temporary)
+    } catch {
+      return
+    }
+    let now = Date()
+    let metadata = WatchFileMetadata(
+      recordingID: UUID(),
+      partIndex: 0,
+      partCount: 1,
+      isFinal: true,
+      recordingStartedAt: now,
+      partStartedAt: now,
+      duration: 0
+    )
+    model.receiveWatchAudioForTesting(fileURL: temporary, metadata: metadata)
+  }
+  #endif
+
+  private static let watchReceivedFormatter: DateFormatter = {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "ja_JP")
+    formatter.dateFormat = "M/d HH:mm"
+    return formatter
+  }()
+
+  private var watchLastReceivedText: String {
+    guard let date = model.watchLastReceivedAt else { return "まだ受け取っていません" }
+    return "最後の受け取り \(Self.watchReceivedFormatter.string(from: date))"
+  }
+
+  private func watchInfoRow(title: String, detail: String) -> some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+      Text(title)
+        .font(MemoraTypography.body)
+        .foregroundStyle(MemoraPalette.textPrimary)
+      Text(detail)
+        .font(MemoraTypography.metadata)
+        .foregroundStyle(MemoraPalette.textSecondary)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .memoraFormRow()
+    .accessibilityElement(children: .combine)
   }
 
   private var managerNotice: (drawing: String, title: String, message: String)? {

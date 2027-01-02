@@ -6,7 +6,8 @@
   "name" : "Memora",
   "options" : {
     "deploymentTarget" : {
-      "iOS" : "26.0"
+      "iOS" : "26.0",
+      "watchOS" : "26.0"
     },
     "groupSortPosition" : "bottom",
     "transitivelyLinkDependencies" : false
@@ -50,6 +51,10 @@
         {
           "embed" : true,
           "target" : "Memora Share Extension"
+        },
+        {
+          "embed" : true,
+          "target" : "Memora Watch App"
         }
       ],
       "entitlements" : {
@@ -246,6 +251,88 @@
           }
         }
       }
+    },
+    "Memora Watch App" : {
+      "dependencies" : [
+        {
+          "embed" : true,
+          "target" : "Memora Watch Widget Extension"
+        }
+      ],
+      "info" : {
+        "path" : "Watch/Info.plist",
+        "properties" : {
+          "CFBundleDevelopmentRegion" : "ja",
+          "CFBundleDisplayName" : "Memora",
+          "CFBundleLocalizations" : [
+            "ja"
+          ],
+          "CFBundleShortVersionString" : "1.0",
+          "CFBundleURLTypes" : [
+            {
+              "CFBundleURLName" : "app.bitrig.new.811eee03-bad9-4f5e-9d1d-d2820c1e93b4.watchkitapp",
+              "CFBundleURLSchemes" : [
+                "memora-watch"
+              ]
+            }
+          ],
+          "CFBundleVersion" : "1",
+          "ITSAppUsesNonExemptEncryption" : false,
+          "NSMicrophoneUsageDescription" : "Watchで録音するためにマイクを使用します。録音はペアリングしたiPhoneのMemoraへ送られ、ほかの外部へは送りません。",
+          "UIBackgroundModes" : [
+            "audio"
+          ],
+          "WKApplication" : true,
+          "WKCompanionAppBundleIdentifier" : "app.bitrig.new.811eee03-bad9-4f5e-9d1d-d2820c1e93b4"
+        }
+      },
+      "platform" : "watchOS",
+      "settings" : {
+        "ASSETCATALOG_COMPILER_APPICON_NAME" : "AppIcon",
+        "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME" : "AccentColor",
+        "PRODUCT_BUNDLE_IDENTIFIER" : "app.bitrig.new.811eee03-bad9-4f5e-9d1d-d2820c1e93b4.watchkitapp",
+        "SKIP_INSTALL" : "YES",
+        "TARGETED_DEVICE_FAMILY" : "4"
+      },
+      "sources" : [
+        {
+          "path" : "Watch"
+        },
+        {
+          "path" : "WatchShared"
+        }
+      ],
+      "type" : "application"
+    },
+    "Memora Watch Widget Extension" : {
+      "info" : {
+        "path" : "Watch Widget Extension/Info.plist",
+        "properties" : {
+          "CFBundleDevelopmentRegion" : "ja",
+          "CFBundleDisplayName" : "Memora Watch Widget Extension",
+          "CFBundleLocalizations" : [
+            "ja"
+          ],
+          "NSExtension" : {
+            "NSExtensionPointIdentifier" : "com.apple.widgetkit-extension"
+          }
+        }
+      },
+      "platform" : "watchOS",
+      "settings" : {
+        "PRODUCT_BUNDLE_IDENTIFIER" : "app.bitrig.new.811eee03-bad9-4f5e-9d1d-d2820c1e93b4.watchkitapp.widget-extension",
+        "SKIP_INSTALL" : "YES",
+        "TARGETED_DEVICE_FAMILY" : "4"
+      },
+      "sources" : [
+        {
+          "path" : "Watch Widget Extension"
+        },
+        {
+          "path" : "WatchShared"
+        }
+      ],
+      "type" : "app-extension"
     }
   }
 }
