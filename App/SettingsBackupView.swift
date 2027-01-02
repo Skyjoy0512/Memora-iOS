@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 /// Capacity, old audio removal, backups and recently deleted records.
 struct SettingsBackupView: View {
   @Environment(MemoraModel.self) private var model
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var activeWork: BackupWork?
   @State private var isImporterPresented = false
   @State private var shareItems: [Any] = []
@@ -139,14 +140,28 @@ struct SettingsBackupView: View {
           isWeeklyFolderExplanationPresented = true
         } label: {
           HStack(spacing: MemoraSpacing.sm) {
-            Text("書き出す先")
-              .font(MemoraTypography.body)
-              .foregroundStyle(MemoraPalette.textPrimary)
-            Spacer(minLength: MemoraSpacing.sm)
-            Text(isWeeklyExporting ? "書き出しています…" : (weeklyFolderName.isEmpty ? "未設定" : weeklyFolderName))
-              .font(MemoraTypography.body)
-              .foregroundStyle(MemoraPalette.textSecondary)
-              .lineLimit(1)
+            let value = isWeeklyExporting ? "書き出しています…" : (weeklyFolderName.isEmpty ? "未設定" : weeklyFolderName)
+            if typeSize.isAccessibilitySize {
+              VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+                Text("書き出す先")
+                  .font(MemoraTypography.body)
+                  .foregroundStyle(MemoraPalette.textPrimary)
+                Text(value)
+                  .font(MemoraTypography.body)
+                  .foregroundStyle(MemoraPalette.textSecondary)
+                  .fixedSize(horizontal: false, vertical: true)
+              }
+              .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+              Text("書き出す先")
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textPrimary)
+              Spacer(minLength: MemoraSpacing.sm)
+              Text(value)
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textSecondary)
+                .lineLimit(1)
+            }
             MemoraDisclosureArrow()
           }
           .frame(minHeight: MemoraSpacing.touchTarget)
@@ -172,19 +187,21 @@ struct SettingsBackupView: View {
         }
       } footer: {
         MemoraFormFooter {
-        if !lastAutoExportError.isEmpty {
-          Text("前回の自動バックアップ: \(lastAutoExportError)")
-        }
-        if weeklyPasswordUnreadable {
-          Text("パスワードを読み取れませんでした。暗号化されていないバックアップには切り替えません。ロックを解除してから、もう一度お試しください。")
-        } else if weeklyPasswordNeedsReset {
-          Text("自動バックアップのパスワードが見つかりません。パスワードを設定し直してください。暗号化されていないバックアップには切り替えません。")
-        } else if weeklyPasswordConfigured {
-          Text("自動バックアップはパスワードで暗号化されます。パスワードを変えても、以前のバックアップには変更前のパスワードが必要です。")
-        } else {
-          Text("自動バックアップは暗号化されていません。パスワードを設定すると暗号化して書き出します。設定するには上の行を押してください。")
-        }
-        Text("以前のバックアップや別のiPhoneのバックアップは、自動では消しません。")
+          VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+            if !lastAutoExportError.isEmpty {
+              Text("前回の自動バックアップ: \(lastAutoExportError)")
+            }
+            if weeklyPasswordUnreadable {
+              Text("パスワードを読み取れませんでした。暗号化されていないバックアップには切り替えません。ロックを解除してから、もう一度お試しください。")
+            } else if weeklyPasswordNeedsReset {
+              Text("自動バックアップのパスワードが見つかりません。パスワードを設定し直してください。暗号化されていないバックアップには切り替えません。")
+            } else if weeklyPasswordConfigured {
+              Text("自動バックアップはパスワードで暗号化されます。パスワードを変えても、以前のバックアップには変更前のパスワードが必要です。")
+            } else {
+              Text("自動バックアップは暗号化されていません。パスワードを設定すると暗号化して書き出します。設定するには上の行を押してください。")
+            }
+            Text("以前のバックアップや別のiPhoneのバックアップは、自動では消しません。")
+          }
         }
       }
 
