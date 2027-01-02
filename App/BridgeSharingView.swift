@@ -13,7 +13,7 @@ struct BridgeSharingView: View {
     @Bindable var store = store
     MemoraForm {
       Section {
-        Text("ここで選んだ範囲だけをBridgeへ同期します。初期状態では何も共有しません。")
+        Text("ここで選んだ範囲だけをBridgeへ同期します。共有するフォルダを選ぶまで、何も共有しません。")
           .font(.footnote)
           .foregroundStyle(.secondary)
       } header: {
@@ -34,7 +34,7 @@ struct BridgeSharingView: View {
         ))
       } footer: {
         MemoraFormFooter {
-        Text("音声ファイル、写真、APIキー、会話履歴、位置情報、機密分類の記録は共有しません。共有をオフにすると、Mac側のコピーを外部ツールから参照できなくする削除要求を送ります。")
+        Text("音声ファイル、写真、APIキー、会話履歴、位置情報、機密分類の記録は共有しません。未判定や「クラウドAIで使う」がオフの記録も共有しません。共有をオフにするか、フォルダを未選択にすると、Mac側のコピーを外部ツールから参照できなくする削除要求を送ります。")
 
         }
       }
@@ -54,7 +54,7 @@ struct BridgeSharingView: View {
           }
         } footer: {
           MemoraFormFooter {
-          Text("人物情報とノートは初期状態でオフです。決定事項の根拠は、共有対象の記録に紐づくものだけを含めます。")
+          Text("人物情報とノートは初期状態でオフです。決定事項とその根拠は、共有対象として許可された記録に紐づくものだけを含めます。")
 
           }
         }
@@ -64,12 +64,16 @@ struct BridgeSharingView: View {
             BridgeFolderSelectionView()
           } label: {
             SettingsValue(title: "対象フォルダ",
-              value: store.settings.folderIDs.isEmpty ? "すべて" : "\(store.settings.folderIDs.count)フォルダ",
+              value: folderSelectionLabel,
               icon: .folder)
           }
         } footer: {
           MemoraFormFooter {
-          Text("フォルダを選ばない場合は、機密分類を除くすべての記録が対象です。フォルダを選ぶと、そのフォルダとサブフォルダの記録に限定されます。")
+          if store.settings.folderSelection == .none {
+            Text("共有するフォルダを選んでください。未選択の間は何も共有せず、以前の共有コピーには削除要求を送ります。")
+          } else {
+            Text("選んだフォルダとサブフォルダの記録だけが対象です。「すべてのフォルダ」を選んだ時だけ、すべてのフォルダが対象になります。")
+          }
 
           }
         }
@@ -84,7 +88,7 @@ struct BridgeSharingView: View {
             }
             .frame(maxWidth: .infinity)
           }
-          .disabled(isSyncing || !bridge.isConnected)
+          .disabled(isSyncing || !bridge.isConnected || store.settings.folderSelection == .none)
           if let mirror = bridge.capabilities?.mirror {
             LabeledContent("Bridge上の件数", value: "\(mirror.items)件")
             if let last = mirror.lastSyncedAt {
@@ -97,7 +101,13 @@ struct BridgeSharingView: View {
           }
         } footer: {
           MemoraFormFooter {
-          if !bridge.isConnected { Text("先にMemora Bridgeへ接続してください。") }
+          if store.settings.folderSelection == .none {
+            if store.settings.pendingRemoval {
+              Text("以前の共有コピーの削除要求を確認しています。完了するまで、Mac側の既存コピーは参照できる可能性があります。")
+            } else {
+              Text("共有するフォルダを選ぶまで同期しません。")
+            }
+          } else if !bridge.isConnected { Text("先にMemora Bridgeへ接続してください。") }
           else { Text("同期した内容は、Macの外部ツールから読み取り専用で参照できます。") }
 
           }
@@ -163,7 +173,19 @@ struct BridgeSharingView: View {
     )
   }
 
+  private var folderSelectionLabel: String {
+    switch store.settings.folderSelection {
+    case .none: "未選択"
+    case .all: "すべて"
+    case .selected: "\(store.settings.folderIDs.count)フォルダ"
+    }
+  }
+
   private func sync() async {
+    guard store.settings.folderSelection != .none else {
+      message = "共有するフォルダを選んでください。"
+      return
+    }
     guard bridge.isConnected else { message = "Memora Bridgeに接続してください。"; return }
     guard !isSyncing else { return }
     isSyncing = true
@@ -181,19 +203,20 @@ struct BridgeSharingView: View {
 
   private func applyPolicy(force: Bool) async {
     guard bridge.isConnected else { return }
-    if store.settings.isEnabled == false && store.settings.pendingRemoval == false { return }
+    let needsRemoval = !store.settings.isEnabled || store.settings.folderSelection == .none
+    if needsRemoval && store.settings.pendingRemoval == false { return }
     do {
       try await bridge.enforceSharingPolicy(model: model, force: force)
       if force {
         message = "共有設定をBridgeへ反映しました。"
-      } else if store.settings.isEnabled == false && store.settings.pendingRemoval == false {
+      } else if needsRemoval && store.settings.pendingRemoval == false {
         message = "共有を停止し、Mac側のコピーを外部ツールから参照できないようにしました。"
       }
     } catch {
-      if store.settings.isEnabled {
+      if !needsRemoval {
         message = "共有設定をBridgeへ反映できませんでした。次につながった時に、もう一度送ります。\n\(BridgeStore.message(for: error))"
       } else if store.settings.pendingRemoval {
-        message = "共有は停止しましたが、Bridge側の削除を確認できませんでした。次につながった時に、もう一度送ります。\n\(BridgeStore.message(for: error))"
+        message = "共有を停止しましたが、Bridge側の削除を確認できませんでした。次につながった時に、もう一度送ります。\n\(BridgeStore.message(for: error))"
       }
     }
   }
@@ -223,14 +246,32 @@ private struct BridgeFolderSelectionView: View {
     MemoraForm {
       Section {
         Button {
-          store.update { $0.folderIDs = [] }
+          store.update {
+            $0.folderSelection = .none
+            $0.folderIDs = []
+          }
+          Task { try? await BridgeStore.shared.enforceSharingPolicy(model: model) }
+        } label: {
+          HStack {
+            Text("未選択（何も共有しない）")
+            Spacer()
+            if store.settings.folderSelection == .none { Image(icon: .checkmark, size: 18) }
+          }
+          .frame(minHeight: 44)
+        }
+        Button {
+          store.update {
+            $0.folderSelection = .all
+            $0.folderIDs = []
+          }
           Task { try? await BridgeStore.shared.enforceSharingPolicy(model: model) }
         } label: {
           HStack {
             Text("すべてのフォルダ")
             Spacer()
-            if store.settings.folderIDs.isEmpty { Image(icon: .checkmark, size: 18) }
+            if store.settings.folderSelection == .all { Image(icon: .checkmark, size: 18) }
           }
+          .frame(minHeight: 44)
         }
       }
       Section {
@@ -241,7 +282,7 @@ private struct BridgeFolderSelectionView: View {
             HStack {
               Text(space.name).foregroundStyle(.primary)
               Spacer()
-              if store.settings.folderIDs.contains(space.id) {
+              if store.settings.folderSelection == .selected && store.settings.folderIDs.contains(space.id) {
                 Image(icon: .checkmark, size: 18)
               }
             }
@@ -250,7 +291,7 @@ private struct BridgeFolderSelectionView: View {
         }
       } footer: {
         MemoraFormFooter {
-        Text("選んだフォルダの記録だけを共有します。選ばない場合はすべてのフォルダが対象です。")
+        Text("選んだフォルダの記録だけを共有します。フォルダを選ぶまで（未選択の間）は何も共有しません。「すべてのフォルダ」を選んだ時だけ、許可された記録がすべて対象になります。")
 
         }
       }
@@ -261,8 +302,12 @@ private struct BridgeFolderSelectionView: View {
 
   private func toggle(_ id: UUID) {
     store.update { settings in
-      if let index = settings.folderIDs.firstIndex(of: id) {
+      if settings.folderSelection != .selected {
+        settings.folderSelection = .selected
+        settings.folderIDs = [id]
+      } else if let index = settings.folderIDs.firstIndex(of: id) {
         settings.folderIDs.remove(at: index)
+        if settings.folderIDs.isEmpty { settings.folderSelection = .none }
       } else {
         settings.folderIDs.append(id)
       }

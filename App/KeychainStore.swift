@@ -19,7 +19,15 @@ enum KeychainStore {
     return status == errSecSuccess || status == errSecItemNotFound
   }
 
-  static func string(forKey key: String) -> String? {
+  enum ReadOutcome {
+    case absent
+    case value(String)
+    case unavailable
+  }
+
+  /// Keeps "not saved" separate from "could not read", so a locked Keychain
+  /// never makes an encryption password look unset.
+  static func readOutcome(forKey key: String) -> ReadOutcome {
     mutationLock.lock()
     defer { mutationLock.unlock() }
 
@@ -29,9 +37,16 @@ enum KeychainStore {
     match[kSecReturnData as String] = true
     match[kSecMatchLimit as String] = kSecMatchLimitOne
     var result: AnyObject?
-    guard SecItemCopyMatching(match as CFDictionary, &result) == errSecSuccess,
-          let data = result as? Data else { return nil }
-    return String(data: data, encoding: .utf8)
+    let status = SecItemCopyMatching(match as CFDictionary, &result)
+    if status == errSecItemNotFound { return .absent }
+    guard status == errSecSuccess, let data = result as? Data,
+          let value = String(data: data, encoding: .utf8) else { return .unavailable }
+    return .value(value)
+  }
+
+  static func string(forKey key: String) -> String? {
+    guard case .value(let value) = readOutcome(forKey: key) else { return nil }
+    return value
   }
 
   static func replaceIfUnchanged(_ value: String, expected: String, forKey key: String) -> Bool {

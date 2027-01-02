@@ -3,6 +3,7 @@ import Foundation
 extension MemoraModel {
   func refreshShareInbox() async {
     guard let root = ShareInboxConfiguration.root else { return }
+    await ProtectedDataGate.waitUntilAvailable()
     let queue = ShareInboxQueue(root: root)
     do {
       let projects = currentTeamID == nil ? (recentProjects + spaces.filter { !recentProjectIDs.contains($0.id) }) : []
@@ -15,6 +16,7 @@ extension MemoraModel {
   func importShareInbox(requestID: UUID? = nil, projectID replacement: UUID? = nil) async {
     guard !isRestoring, isStoreWritable(), !isImportingShareInbox, currentTeamID == nil,
           let root = ShareInboxConfiguration.root else { return }
+    await ProtectedDataGate.waitUntilAvailable()
     isImportingShareInbox = true
     defer { isImportingShareInbox = false }
     let queue = ShareInboxQueue(root: root)
@@ -48,6 +50,7 @@ extension MemoraModel {
 
   func discardShareRequest(_ id: UUID) async {
     guard !isImportingShareInbox, let root = ShareInboxConfiguration.root else { return }
+    await ProtectedDataGate.waitUntilAvailable()
     let queue = ShareInboxQueue(root: root)
     do {
       let discardedItems = shareInboxRequests.first(where: { $0.id == id })?.items ?? []

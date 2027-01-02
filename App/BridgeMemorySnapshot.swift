@@ -18,15 +18,121 @@ enum BridgeSnapshotError: LocalizedError {
 enum BridgeMemorySnapshot {
   static func make(model: MemoraModel, settings: BridgeShareSettings) throws -> [String: Any] {
     let includeSamples = includesSamples
-    let folders = expandedFolders(model: model, selected: settings.folderIDs)
-    let allFolders = settings.folderIDs.isEmpty
+    let folders = expandedFolders(model: model,
+      selected: settings.folderSelection == .selected ? settings.folderIDs : [])
+    let allFolders = settings.folderSelection == .all
     func inFolders(_ ids: [UUID]) -> Bool {
-      allFolders || ids.contains(where: folders.contains)
+      switch settings.folderSelection {
+      case .none: return false
+      case .all: return true
+      case .selected: return ids.contains(where: folders.contains)
+      }
+    }
+
+    let allMeetingsByID = Dictionary(model.meetings.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    let allSourcesByID = Dictionary(model.projectSources.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    let allDocumentsByID = Dictionary(model.documents.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    let allTasksByID = Dictionary(model.tasks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    let allPeopleByID = Dictionary(model.people.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+
+    func allowed(_ privacy: RecordPrivacy) -> Bool {
+      privacy.classification != .sensitive && RecordAccessPolicy.allows(privacy, purpose: .cloudAI)
+    }
+    func allowedMeeting(_ meeting: Meeting) -> Bool {
+      allowed(meeting.effectivePrivacy)
+    }
+    func allowedSource(_ source: ProjectSource) -> Bool {
+      allowed(source.privacy)
+    }
+    func allowedPerson(_ person: Person) -> Bool {
+      allowed(person.effectivePrivacy)
+    }
+    func taskEffectivePrivacy(_ task: MemoraTask) -> RecordPrivacy? {
+      let parentPrivacy = task.meetingID.flatMap { allMeetingsByID[$0]?.effectivePrivacy }
+      if task.meetingID != nil {
+        guard let parentPrivacy, allowed(parentPrivacy) else { return nil }
+      }
+      let effective: RecordPrivacy
+      if let privacy = task.privacy {
+        effective = RecordAccessPolicy.effectiveRelatedPrivacy(privacy, parent: parentPrivacy)
+      } else if task.meetingID != nil, let parentPrivacy {
+        effective = parentPrivacy
+      } else {
+        effective = RecordPrivacy()
+      }
+      guard allowed(effective) else { return nil }
+      guard RecordAccessPolicy.allowsRelated(task.privacy, parentID: task.meetingID,
+        parentPrivacy: parentPrivacy, purpose: .cloudAI, inheritsParent: true) else { return nil }
+      return effective
+    }
+    func allowedTask(_ task: MemoraTask) -> Bool {
+      taskEffectivePrivacy(task) != nil
+    }
+    func documentEffectivePrivacy(_ document: MemoraDocument) -> RecordPrivacy? {
+      var sawOrigin = false
+      var merged: RecordPrivacy?
+      func include(_ privacy: RecordPrivacy) -> Bool {
+        guard allowed(privacy) else { return false }
+        sawOrigin = true
+        guard var current = merged else {
+          merged = privacy
+          return true
+        }
+        if privacy.classification.rank > current.classification.rank {
+          current.classification = privacy.classification
+        }
+        current.allowsCloudAI = current.allowsCloudAI && privacy.allowsCloudAI
+        current.allowsAutomaticAgentAccess = current.allowsAutomaticAgentAccess && privacy.allowsAutomaticAgentAccess
+        current.allowsAutomaticWebhook = current.allowsAutomaticWebhook && privacy.allowsAutomaticWebhook
+        current.allowsTeamSharing = current.allowsTeamSharing && privacy.allowsTeamSharing
+        current.blocksOneTimeCloudSummary = (current.blocksOneTimeCloudSummary == true || privacy.blocksOneTimeCloudSummary == true) ? true : nil
+        if privacy.updatedAt > current.updatedAt { current.updatedAt = privacy.updatedAt }
+        merged = current
+        return true
+      }
+      func includeMeeting(_ id: UUID) -> Bool {
+        guard let meeting = allMeetingsByID[id] else { return false }
+        return include(meeting.effectivePrivacy)
+      }
+      func includeSource(_ id: UUID) -> Bool {
+        guard let source = allSourcesByID[id] else { return false }
+        return include(source.privacy)
+      }
+      func includeTask(_ id: UUID) -> Bool {
+        guard let task = allTasksByID[id], let privacy = taskEffectivePrivacy(task) else { return false }
+        return include(privacy)
+      }
+      func includePerson(_ id: UUID) -> Bool {
+        guard let person = allPeopleByID[id] else { return false }
+        return include(person.effectivePrivacy)
+      }
+      for id in document.sourceRecordIDs ?? [] where !includeMeeting(id) { return nil }
+      for id in document.sourceProjectFileIDs ?? [] where !includeSource(id) { return nil }
+      if let origin = document.draftOrigin {
+        guard includeMeeting(origin.meetingID), includeTask(origin.taskID) else { return nil }
+      }
+      if let provenance = document.provenance {
+        for reference in provenance.records {
+          let ok: Bool
+          switch reference.target {
+          case .meeting(let id): ok = includeMeeting(id)
+          case .task(let id): ok = includeTask(id)
+          case .person(let id): ok = includePerson(id)
+          case .journal: ok = false
+          }
+          guard ok else { return nil }
+        }
+        for source in provenance.projectSources where !includeSource(source.id) { return nil }
+      }
+      return sawOrigin ? merged : nil
+    }
+    func allowedDocument(_ document: MemoraDocument) -> Bool {
+      documentEffectivePrivacy(document) != nil
     }
 
     let meetings = model.meetings.filter { meeting in
       guard includeSamples || !SampleContent.isSample(meetingID: meeting.id) else { return false }
-      guard meeting.privacy.classification != .sensitive else { return false }
+      guard allowedMeeting(meeting) else { return false }
       return inFolders([meeting.spaceID].compactMap { $0 } + (meeting.additionalSpaceIDs ?? []))
     }
     let meetingIDs = Set(meetings.map(\.id))
@@ -34,7 +140,7 @@ enum BridgeMemorySnapshot {
     let spaceNames = Dictionary(uniqueKeysWithValues: model.spaces.map { ($0.id, $0.name) })
     let meetingProject: (Meeting) -> UUID? = { $0.spaceID }
     let sources = model.projectSources.filter { source in
-      guard source.privacy.classification != .sensitive else { return false }
+      guard allowedSource(source) else { return false }
       return inFolders([source.projectID].compactMap { $0 } + (source.additionalProjectIDs ?? []))
     }
     let sourceIDs = Set(sources.map(\.id))
@@ -43,7 +149,8 @@ enum BridgeMemorySnapshot {
       if !includeSamples, let spaceID = document.spaceID, SampleContent.isSample(spaceID: spaceID) {
         return false
       }
-      return inFolders([document.spaceID].compactMap { $0 } + (document.additionalSpaceIDs ?? []))
+      guard inFolders([document.spaceID].compactMap { $0 } + (document.additionalSpaceIDs ?? [])) else { return false }
+      return allowedDocument(document)
     }
     let documentIDs = Set(documents.map(\.id))
     let documentByID = Dictionary(uniqueKeysWithValues: documents.map { ($0.id, $0) })
@@ -51,7 +158,7 @@ enum BridgeMemorySnapshot {
     if settings.includeTasks {
       tasks = model.tasks.filter { task in
         if !includeSamples && SampleContent.isSample(task: task) { return false }
-        if task.privacy?.classification == .sensitive { return false }
+        guard allowedTask(task) else { return false }
         if let meetingID = task.meetingID {
           return meetingIDs.contains(meetingID)
         }
@@ -68,7 +175,7 @@ enum BridgeMemorySnapshot {
       people = model.people.filter { person in
         guard participantIDs.contains(person.id) else { return false }
         guard includeSamples || !SampleContent.isSample(personID: person.id) else { return false }
-        return person.effectivePrivacy.classification != .sensitive
+        return allowedPerson(person)
       }
     } else {
       people = []
@@ -206,7 +313,6 @@ enum BridgeMemorySnapshot {
         eventsByKnowledge[event.knowledgeItemID, default: []].append(event)
       }
       let allowedSourceIDs = meetingIDs.union(sourceIDs).union(documentIDs).union(taskIDs).union(personIDs)
-      let allowedPrivacy = RecordPrivacy(classification: .general, allowsCloudAI: true)
 
       // The existing access policy is reused over the resolved originals. A
       // source category whose toggle is off cannot become a back door through
@@ -214,22 +320,32 @@ enum BridgeMemorySnapshot {
       func privacy(for evidence: KnowledgeEvidence) -> RecordPrivacy? {
         switch evidence.sourceType {
         case .meeting:
-          guard settings.includeTranscripts, meetingIDs.contains(evidence.sourceID) else { return nil }
+          guard settings.includeTranscripts, meetingIDs.contains(evidence.sourceID),
+                let meeting = allMeetingsByID[evidence.sourceID] else { return nil }
+          let value = meeting.effectivePrivacy
+          return allowed(value) ? value : nil
         case .source:
-          guard let source = sourceByID[evidence.sourceID] else { return nil }
+          guard let source = allSourcesByID[evidence.sourceID] else { return nil }
           if source.kind == .note {
             guard settings.includeNotes, sourceIDs.contains(evidence.sourceID) else { return nil }
           } else {
             guard settings.includeDocuments, sourceIDs.contains(evidence.sourceID) else { return nil }
           }
+          return allowed(source.privacy) ? source.privacy : nil
         case .document:
-          guard settings.includeDocuments, documentIDs.contains(evidence.sourceID) else { return nil }
+          guard settings.includeDocuments, documentIDs.contains(evidence.sourceID),
+                let document = allDocumentsByID[evidence.sourceID] else { return nil }
+          return documentEffectivePrivacy(document)
         case .task:
-          guard settings.includeTasks, taskIDs.contains(evidence.sourceID) else { return nil }
+          guard settings.includeTasks, taskIDs.contains(evidence.sourceID),
+                let task = allTasksByID[evidence.sourceID] else { return nil }
+          return taskEffectivePrivacy(task)
         case .person:
-          guard settings.includePeople, personIDs.contains(evidence.sourceID) else { return nil }
+          guard settings.includePeople, personIDs.contains(evidence.sourceID),
+                let person = allPeopleByID[evidence.sourceID] else { return nil }
+          let value = person.effectivePrivacy
+          return allowed(value) ? value : nil
         }
-        return allowedPrivacy
       }
 
       for knowledge in model.knowledgeItems {

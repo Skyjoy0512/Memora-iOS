@@ -71,7 +71,7 @@ extension MemoraModel {
 
   /// Writes a versioned package of the records and their media, off the main
   /// actor so the screen stays responsive while the files are copied.
-  func makeBackupPackage() async throws -> URL {
+  func makeBackupPackage(password: String? = nil) async throws -> URL {
     guard currentTeamID == nil else { throw BackupPackage.BackupError.personalWorkspaceRequired }
     // A protected store must only be read through the recovery path: a normal
     // export would present the partial in-memory collection as the whole store.
@@ -120,6 +120,7 @@ extension MemoraModel {
         skillSelections: skillSelections,
         keptQuotes: keptQuotes,
         knowledge: knowledge,
+        password: password,
         into: FileManager.default.temporaryDirectory
       )
     }.value
@@ -128,7 +129,7 @@ extension MemoraModel {
   /// Writes a separate, verified package from the rows that still match the
   /// damaged archive's manifest. The source rows and writer protection are only
   /// read: no repair, no save and no legacy photo migration happens here.
-  func makeArchiveRecoveryPackage() async throws -> URL {
+  func makeArchiveRecoveryPackage(password: String? = nil) async throws -> URL {
     guard currentTeamID == nil else { throw BackupPackage.BackupError.personalWorkspaceRequired }
     guard isStoreProtected else { throw ArchiveRecoveryError.requiresProtectedStore }
     guard !isRestoring else { throw ArchiveRecoveryError.unavailableDuringRestore }
@@ -169,11 +170,12 @@ extension MemoraModel {
         lifeLogEntries: [],
         people: [],
         aiHistory: [],
+        password: password,
         into: FileManager.default.temporaryDirectory
       )
       do {
         // Never publish a package the restore side would refuse.
-        _ = try BackupPackage.read(from: url)
+        _ = try BackupPackage.read(from: url, password: password)
         return url
       } catch {
         try? FileManager.default.removeItem(at: url)
@@ -389,13 +391,13 @@ extension MemoraModel {
   /// records, so a backup can never silently replace them. The package is
   /// checked and its media put in place off the main actor; only the records are
   /// applied here, once every file is confirmed.
-  func restoreBackup(from packageURL: URL) async throws {
+  func restoreBackup(from packageURL: URL, password: String? = nil) async throws {
     try beginBackupRestore()
     defer { isRestoring = false }
 
     let generation = aiWorkspaceGeneration
     let workspace = currentTeamID
-    try await BackupRestoreTransaction.restore(from: packageURL) { manifest, knowledge in
+    try await BackupRestoreTransaction.restore(from: packageURL, password: password) { manifest, knowledge in
       guard self.aiWorkspaceGeneration == generation, self.currentTeamID == workspace else {
         throw CancellationError()
       }
@@ -409,7 +411,7 @@ extension MemoraModel {
       let knowledgeSnapshot = knowledge.sanitized()
       let existingKnowledgeKeys = try KnowledgeStore.storedKeys()
       let knowledgeRows = try KnowledgeStore.encodedRows(knowledgeSnapshot)
-      let stored = persistBatch(meetings: manifest.meetings, {
+      let stored = persistBatch(meetings: manifest.meetings, timestampPolicy: .recordTime, {
         [
           (key: StorageKey.spaces, data: try RecordStore.encoded(manifest.spaces)),
           (key: StorageKey.tasks, data: try RecordStore.encoded(manifest.tasks)),

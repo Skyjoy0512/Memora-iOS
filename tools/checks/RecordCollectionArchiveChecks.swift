@@ -1,5 +1,6 @@
 import Foundation
 import SQLite3
+import Synchronization
 
 @main
 @MainActor
@@ -13,7 +14,10 @@ struct RecordCollectionArchiveChecks {
     try await migrationResumesAndKeepsUnreadableLegacy()
     try await unreadableArchiveProtectsWrites()
     try backupStyleRestoreWritesAllCollections()
-    print("RecordCollectionArchiveChecks: passed (legacy migration for all collections, exact bytes/order/media names, changed-row writes, reorder, add/remove, multi-kind atomic rollback including ledger, interrupted migration retry, unreadable legacy preservation, unreadable archive protection, restore-style writes)")
+    try await realModelEditsPreserveUnchangedLegacyRows()
+    try await duplicateLegacyIDsMigrateAndStayEditable()
+    try await unreadableLegacyMigrationReportsFailure()
+    print("RecordCollectionArchiveChecks: passed (legacy migration for all collections, exact bytes/order/media names, changed-row writes, reorder, add/remove, multi-kind atomic rollback including ledger, interrupted migration retry, unreadable legacy preservation, unreadable archive protection, restore-style writes, real-model legacy defaults keep rows/timestamps, duplicate-ID migration, migration failure reporting)")
   }
 
   static func reset() throws {
@@ -350,6 +354,252 @@ struct RecordCollectionArchiveChecks {
     }
   }
 
+  static func legacyModelPayload(kind: RecordKind, id: UUID, index: Int, timestamp: Date) throws -> Data {
+    let ref = timestamp.timeIntervalSinceReferenceDate
+    var object: [String: Any] = ["id": id.uuidString]
+    switch kind {
+    case .task:
+      object["title"] = "old-task-\(index)"
+      object["isCompleted"] = false
+      object["trail"] = ["createdAt": ref, "movedAt": ref]
+    case .folder:
+      object["name"] = "old-folder-\(index)"
+      object["symbol"] = "folder"
+      object["updatedAt"] = ref
+    case .person:
+      object["name"] = "old-person-\(index)"
+    case .journal:
+      object["createdAt"] = ref
+      object["title"] = "old-journal-\(index)"
+      object["summary"] = "old journal"
+      object["source"] = "iphone"
+    case .source:
+      object["kind"] = "note"
+      object["title"] = "old-source-\(index)"
+      object["createdAt"] = ref
+      object["updatedAt"] = ref
+      object["processingStatus"] = "ready"
+      object["privacy"] = [
+        "classification": "unknown",
+        "allowsCloudAI": false,
+        "allowsAutomaticAgentAccess": false,
+        "allowsAutomaticWebhook": false,
+        "allowsTeamSharing": false,
+        "updatedAt": ref
+      ]
+    case .document:
+      object["title"] = "old-document-\(index)"
+      object["kind"] = "document"
+      object["markdown"] = "body"
+      object["slides"] = []
+      object["createdAt"] = ref
+      object["updatedAt"] = ref
+    case .folderChat:
+      object["title"] = "old-chat-\(index)"
+      object["createdAt"] = ref
+      object["updatedAt"] = ref
+      object["messages"] = []
+    case .meeting:
+      preconditionFailure("Meeting has its own archive")
+    }
+    return try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])
+  }
+
+  static func editedModelCollection(kind: RecordKind, legacyData: Data) throws -> (UUID, Data) {
+    switch kind {
+    case .task:
+      var records = try JSONDecoder().decode([MemoraTask].self, from: legacyData)
+      precondition(records[1].detail.isEmpty && records[1].relationships == TaskRelationships()
+        && records[1].progress == .notStarted && !records[1].remindsAtDue)
+      records[0].title = "edited-task"
+      let encoded = try JSONEncoder().encode(records)
+      let payloads = try RecordJSONArray.entries(in: encoded).map(\.payload)
+      precondition(String(decoding: payloads[1], as: UTF8.self).contains("\"progress\""))
+      return (records[0].id, encoded)
+    case .folder:
+      var records = try JSONDecoder().decode([MemoraSpace].self, from: legacyData)
+      precondition(records[1].parentFolderID == nil && records[1].tone == nil)
+      records[0].name = "edited-folder"
+      return (records[0].id, try JSONEncoder().encode(records))
+    case .person:
+      var records = try JSONDecoder().decode([Person].self, from: legacyData)
+      precondition(records[1].privacy.classification == .personal
+        && records[1].privacy.updatedAt == Date(timeIntervalSince1970: 0))
+      records[0].name = "edited-person"
+      let encoded = try JSONEncoder().encode(records)
+      let payloads = try RecordJSONArray.entries(in: encoded).map(\.payload)
+      precondition(String(decoding: payloads[1], as: UTF8.self).contains("\"privacy\""))
+      return (records[0].id, encoded)
+    case .journal:
+      var records = try JSONDecoder().decode([LifeLogEntry].self, from: legacyData)
+      precondition(records[1].kind == .memo && records[1].origin == .manual
+        && records[1].personIDs.isEmpty
+        && records[1].privacy.updatedAt == Date(timeIntervalSince1970: 0))
+      records[0].title = "edited-journal"
+      let encoded = try JSONEncoder().encode(records)
+      let payloads = try RecordJSONArray.entries(in: encoded).map(\.payload)
+      precondition(String(decoding: payloads[1], as: UTF8.self).contains("\"personIDs\""))
+      return (records[0].id, encoded)
+    case .source:
+      var records = try JSONDecoder().decode([ProjectSource].self, from: legacyData)
+      precondition(records[1].summaryKnowledge == nil && records[1].revisions == nil)
+      records[0].title = "edited-source"
+      return (records[0].id, try JSONEncoder().encode(records))
+    case .document:
+      var records = try JSONDecoder().decode([MemoraDocument].self, from: legacyData)
+      precondition(records[1].presentationPlan == nil && records[1].provenance == nil)
+      records[0].title = "edited-document"
+      return (records[0].id, try JSONEncoder().encode(records))
+    case .folderChat:
+      var records = try JSONDecoder().decode([ProjectChatThread].self, from: legacyData)
+      precondition(records[1].pendingMessageID == nil && records[1].lastFailure == nil)
+      records[0].title = "edited-chat"
+      return (records[0].id, try JSONEncoder().encode(records))
+    case .meeting:
+      preconditionFailure("Meeting has its own archive")
+    }
+  }
+
+  static func realModelEditsPreserveUnchangedLegacyRows() async throws {
+    let timestamp = Date(timeIntervalSince1970: 1_650_000_000)
+    for kind in kinds {
+      try resetAll()
+      let ids = (0..<5).map { _ in UUID() }
+      let payloads = try ids.enumerated().map { index, id in
+        try legacyModelPayload(kind: kind, id: id, index: index, timestamp: timestamp)
+      }
+      let legacy = collection(payloads)
+      try LocalStore.shared.write(kind.collectionKey, data: legacy)
+      RecordStore.stageRecordCollections([kind])
+      await RecordStore.flushAsync()
+
+      let migrated = entries(kind)
+      precondition(migrated.map(\.id) == ids, "Migration order changed for \(kind)")
+      precondition(migrated.map(\.payload) == payloads, "Migration rewrote legacy bytes for \(kind)")
+      let expectedDate = kind == .person ? Date(timeIntervalSince1970: 0) : timestamp
+      let beforeLedger = try ledger().filter { $0.kind == kind }
+      precondition(beforeLedger.count == 5 && beforeLedger.allSatisfy {
+        $0.updatedAt == expectedDate && $0.deletedAt == nil
+      }, "Migration timestamps wrong for \(kind)")
+      let beforeRows = try rowDocuments(kind)
+      let beforeManifest = try manifestData(kind)
+
+      let (editedID, encoded) = try editedModelCollection(kind: kind, legacyData: legacy)
+      let commitStarted = Date()
+      try RecordStore.commitNow(writes: [(kind.collectionKey, encoded)], removing: [])
+      let afterRows = try rowDocuments(kind)
+      precondition(afterRows.count == 5, "Row count changed for \(kind)")
+      precondition(afterRows[kind.rowKey(editedID)] != beforeRows[kind.rowKey(editedID)],
+                   "Edited row was not written for \(kind)")
+      for id in ids.dropFirst() {
+        let key = kind.rowKey(id)
+        precondition(afterRows[key] == beforeRows[key],
+                     "Unchanged legacy row bytes changed for \(kind)")
+      }
+      let afterManifest = try manifestData(kind)
+      precondition(afterManifest == beforeManifest, "Edit changed manifest for \(kind)")
+      let afterLedger = try ledger().filter { $0.kind == kind }
+      let editedRow = afterLedger.first { $0.id == editedID }!
+      precondition(editedRow.updatedAt >= commitStarted, "Edited row did not advance for \(kind)")
+      for id in ids.dropFirst() {
+        let old = beforeLedger.first { $0.id == id }!
+        let new = afterLedger.first { $0.id == id }!
+        precondition(new == old, "Unchanged legacy record advanced after one edit for \(kind)")
+      }
+
+      // Saving the same model-encoded collection again changes nothing.
+      try RecordStore.commitNow(writes: [(kind.collectionKey, encoded)], removing: [])
+      let repeatedRows = try rowDocuments(kind)
+      let repeatedLedger = try ledger().filter { $0.kind == kind }
+      precondition(repeatedRows == afterRows, "Unchanged save rewrote rows for \(kind)")
+      precondition(repeatedLedger == afterLedger, "Unchanged save advanced ledger for \(kind)")
+    }
+  }
+
+  static func duplicateLegacyIDsMigrateAndStayEditable() async throws {
+    try resetAll()
+    let old = Date(timeIntervalSince1970: 1_650_000_000)
+    let duplicateID = UUID()
+    let first = try legacyModelPayload(kind: .task, id: duplicateID, index: 0, timestamp: old)
+    let identical = first
+    let different = try legacyModelPayload(kind: .task, id: duplicateID, index: 1, timestamp: old)
+    let legacy = collection([first, identical, different])
+    try LocalStore.shared.write(RecordKind.task.collectionKey, data: legacy)
+
+    RecordStore.stageRecordCollections([.task])
+    await RecordStore.flushAsync()
+
+    guard case .data(let legacyCopy) = LocalStore.shared.readOutcome(RecordKind.task.legacyKey),
+          legacyCopy == legacy else {
+      preconditionFailure("Duplicate-ID migration changed the legacy copy")
+    }
+    let migrated = entries(.task)
+    precondition(migrated.count == 2, "Identical duplicate was not collapsed")
+    precondition(migrated[0].id == duplicateID && migrated[0].payload == first)
+    let assignedID = migrated[1].id
+    precondition(assignedID != duplicateID)
+    precondition(RecordJSONArray.id(in: migrated[1].payload) == assignedID,
+                 "New duplicate ID was not written into its payload")
+    var decoded = try JSONDecoder().decode([MemoraTask].self,
+                                           from: RecordJSONArray.collectionData(migrated))
+    precondition(decoded.map(\.title) == ["old-task-0", "old-task-1"])
+    let rows = try ledger().filter { $0.kind == .task }
+    precondition(rows.count == 2 && rows.allSatisfy { $0.updatedAt == old && $0.deletedAt == nil },
+                 "Duplicate-ID migration ledger wrong")
+    guard case .records(let manifestEntries) = RecordRowArchive.load(LocalStore.shared, kind: .task) else {
+      preconditionFailure("Duplicate-ID archive unreadable")
+    }
+    precondition(manifestEntries.map(\.id) == [duplicateID, assignedID])
+
+    // Both records are editable afterwards.
+    decoded[0].title = "edited-first"
+    let firstEditStarted = Date()
+    try RecordStore.commitNow(writes: [
+      (RecordKind.task.collectionKey, try JSONEncoder().encode(decoded))
+    ], removing: [])
+    let afterFirst = try ledger().filter { $0.kind == .task }
+    precondition(afterFirst.first { $0.id == duplicateID }!.updatedAt >= firstEditStarted)
+    precondition(afterFirst.first { $0.id == assignedID }!.updatedAt == old)
+    decoded[1].title = "edited-second"
+    let secondEditStarted = Date()
+    try RecordStore.commitNow(writes: [
+      (RecordKind.task.collectionKey, try JSONEncoder().encode(decoded))
+    ], removing: [])
+    let afterSecond = try ledger().filter { $0.kind == .task }
+    precondition(afterSecond.first { $0.id == assignedID }!.updatedAt >= secondEditStarted)
+    guard case .data(let storedData) = RecordStore.load(RecordKind.task.collectionKey) else {
+      preconditionFailure("Edited duplicate archive was not readable")
+    }
+    let stored = try RecordJSONArray.entries(in: storedData)
+    precondition(stored.count == 2)
+    let storedTasks = try JSONDecoder().decode([MemoraTask].self,
+                                               from: RecordJSONArray.collectionData(stored))
+    precondition(storedTasks.map(\.title) == ["edited-first", "edited-second"])
+  }
+
+  static func unreadableLegacyMigrationReportsFailure() async throws {
+    try resetAll()
+    let unreadable = Data("[{\"id\":\"broken\"".utf8)
+    try LocalStore.shared.write(RecordKind.source.collectionKey, data: unreadable)
+    let failures = Mutex(0)
+    RecordStore.stageRecordCollections([.source], onFailure: {
+      failures.withLock { $0 += 1 }
+    })
+    await RecordStore.flushAsync()
+    for _ in 0..<1000 where failures.withLock({ $0 }) == 0 {
+      await Task.yield()
+    }
+    precondition(failures.withLock { $0 } == 1,
+                 "Unreadable legacy migration was skipped without reporting failure")
+    guard case .data(let kept) = LocalStore.shared.readOutcome(RecordKind.source.collectionKey),
+          kept == unreadable else {
+      preconditionFailure("Unreadable legacy bytes changed")
+    }
+    guard case .missing = LocalStore.shared.readOutcome(RecordKind.source.manifestKey) else {
+      preconditionFailure("Unreadable legacy bytes were migrated")
+    }
+  }
+
   static func manifestData(_ kind: RecordKind) throws -> Data {
     guard case .data(let data) = LocalStore.shared.readOutcome(kind.manifestKey) else {
       preconditionFailure("Missing manifest for \(kind)")
@@ -368,4 +618,11 @@ struct RecordCollectionArchiveChecks {
     if let error { sqlite3_free(error) }
     precondition(status == SQLITE_OK, "SQLite fixture statement failed: \(statement)")
   }
+}
+
+enum MediaFiles {
+  static func resolve(_ name: String) -> URL? { nil }
+  static func reference(for url: URL) -> String? { nil }
+  static func writePhoto(_ data: Data) -> String? { nil }
+  static func deletePhoto(_ name: String) {}
 }

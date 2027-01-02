@@ -69,15 +69,49 @@ enum RecordJSONArray {
 
   static func entries(in data: Data) throws -> [Entry] {
     let decoder = JSONDecoder()
-    var seen = Set<UUID>()
+    var seen: [UUID: Set<Data>] = [:]
     var entries: [Entry] = []
     for range in try objectRanges(in: data) {
       let payload = data.subdata(in: range)
-      guard let id = (try? decoder.decode(IDOnly.self, from: payload))?.id,
-            seen.insert(id).inserted else { throw Failure.malformed }
+      guard let id = (try? decoder.decode(IDOnly.self, from: payload))?.id else {
+        throw Failure.malformed
+      }
+      let content = canonicalContent(payload)
+      if var contents = seen[id] {
+        // The same record written twice is kept once. Different content under
+        // one ID is kept as its own record with a new ID, so nothing is lost
+        // and every stored row still has a unique identity.
+        if contents.contains(content) { continue }
+        let newID = UUID()
+        guard let rewritten = replacingID(in: payload, with: newID) else {
+          throw Failure.malformed
+        }
+        contents.insert(content)
+        seen[id] = contents
+        entries.append(Entry(id: newID, payload: rewritten))
+        continue
+      }
+      seen[id] = [content]
       entries.append(Entry(id: id, payload: payload))
     }
     return entries
+  }
+
+  private static func canonicalContent(_ payload: Data) -> Data {
+    guard var object = try? JSONSerialization.jsonObject(with: payload) as? [String: Any] else {
+      return canonical(payload) ?? payload
+    }
+    object.removeValue(forKey: "id")
+    return (try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]))
+      ?? canonical(payload) ?? payload
+  }
+
+  private static func replacingID(in payload: Data, with id: UUID) -> Data? {
+    guard var object = try? JSONSerialization.jsonObject(with: payload) as? [String: Any] else {
+      return nil
+    }
+    object["id"] = id.uuidString
+    return try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])
   }
 
   static func collectionData(_ entries: [Entry]) -> Data {

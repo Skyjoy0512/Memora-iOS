@@ -35,10 +35,22 @@ in `docs/QUALITY_TESTING.md`.
   fields, health data and Keychain/API credentials stay out of sync payloads as
   listed in `docs/SYNC_CONTRACT.md`.
 - Backups carry records and `knowledge.json`; extraction jobs are not restored.
-  External permissions never resume from a package. Team share packages remain
-  read-only snapshots on the receiver. Restoring an older full-collection
-  backup still works because `RecordStore` expands the restored arrays into the
-  per-record archives and ledger in one transaction; backup package format is
+  External permissions never resume from a package. Manual exports are
+  password-encrypted by default (PBKDF2-HMAC-SHA256 with 600,000 iterations and
+  a random salt in the header, then chunked AES-GCM with authenticated order and
+  end markers); unencrypted export requires an explicit confirmation screen and
+  old unencrypted packages still restore. Plaintext staging and decrypted
+  restore packages live only in a complete-protected, backup-excluded temporary
+  workspace that is removed on every exit path and cleaned at launch. The weekly
+  automatic backup password lives only in the Keychain (when-unlocked,
+  this-device-only); when unset the weekly export stays unencrypted and Settings
+  says so, and an unreadable password is a failure rather than a plaintext
+  fallback. The protected-store recovery export uses the same password flow;
+  the team share package helper has no password exchange surface and is not
+  encrypted here. Team share packages remain read-only snapshots on the
+  receiver. Restoring an older full-collection backup still works because
+  `RecordStore` expands the restored arrays into the per-record archives and
+  ledger in one transaction; the unencrypted backup manifest format is
   unchanged.
 - Preserve stored identifiers and migration aliases: `RootTab` raw values
   (`files` = Library, `projects` = Library, `journal` = Journal, `tasks` = Home),
@@ -83,6 +95,14 @@ in `docs/QUALITY_TESTING.md`.
 - `RecordPrivacy` and the active workspace determine access. Derived
   knowledge inherits the strictest privacy of its evidence
   (`KnowledgeAccessPolicy`); never bypass it with a model or prompt.
+- AI attachments (`Documents/AIAttachments`), the App Group `ShareInbox`,
+  `Documents/Inbox` and `Application Support/Memora/WorkspaceFiles` are excluded
+  from device backups and their files use complete protection. Existing files
+  are migrated once after launch and retried on failure without deleting
+  anything. The Share Extension writes drafts and staged files with
+  `completeUnlessOpen` and promotes them to complete when publishing. Attachment
+  and inbox reads wait on `ProtectedDataGate` rather than treating locked files
+  as missing.
 - `DraftStore.read` must succeed before a new-source editor permits replacement;
   unreadable drafts are never overwritten with empty text. Note/URL saves settle
   their drafts in the same transaction. Inline editors retain drafts and restore
@@ -117,12 +137,20 @@ in `docs/QUALITY_TESTING.md`.
   Anthropic API key; subscription OAuth tokens are never reused. OpenCode runs
   with `--standalone` and deny-by-default permissions.
 - External AI memory is off by default. `BridgeSharingView` selects data types
-  and folders; audio, photos, API keys, conversations, location and `sensitive`
-  records are never included. Sharing settings are access control: the policy
-  fingerprint/revision drives revocation, pending disable and rebuild. The
-  Bridge copy is not a source of truth; edits remain on iPhone. MCP is read-only
-  and returns `not_found` for expired/disabled mirrors or anything not explicitly
-  mirrored.
+  and folders; `folderSelection` keeps unselected, all folders and an explicit
+  folder list as separate states, and only an explicit choice shares anything
+  (an old enabled setting with an empty folder list migrates to unselected and
+  requests removal of the Mac copy). Audio, photos, API keys, conversations,
+  location and `sensitive` records are never included. Meetings, sources,
+  documents, tasks, people, decisions and evidence are included only when the
+  existing `RecordAccessPolicy` cloudAI decision allows them (unknown and
+  cloudAI-off records are excluded); documents without their own privacy follow
+  their origin records and are excluded when no origin can be resolved. Sharing
+  settings are access control: the policy fingerprint/revision drives
+  revocation, pending disable and rebuild, and revoking a record's permission
+  or changing its classification removes it on the next sync. The Bridge copy
+  is not a source of truth; edits remain on iPhone. MCP is read-only and returns
+  `not_found` for expired/disabled mirrors or anything not explicitly mirrored.
 - Cloud agent tools are read-only unless approved through the approval card;
   declined actions are reported to the model. On-device/compact contexts get
   bounded, locally prepared excerpts and never gain permissions from attachment
@@ -175,8 +203,11 @@ in `docs/QUALITY_TESTING.md`.
   requests.
 - Recording never fills in sample content or silently re-records. When no
   engine can run, keep audio and show the failure with retry. Voice input is
-  refused while a recording owns audio. Interrupted recording audio is recovered
-  as its own record.
+  refused while a recording owns audio. Voice input in Ask AI and Journal always
+  requires on-device recognition: unsupported devices stop before requesting
+  permissions or starting the microphone and show the on-device guidance
+  instead of falling back to a server or mentioning internet connectivity.
+  Interrupted recording audio is recovered as its own record.
 - Community publishing is unavailable until `MemoraMarketplaceURL` and
   `MemoraFirebaseAPIKey` are configured/deployed. Never fabricate posts/counts.
   Shared definitions never grant tool permissions or include meeting/chat data.

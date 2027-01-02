@@ -114,11 +114,43 @@ enum WeeklyBackupService {
     }
   }
 
+  enum PasswordState {
+    case unset
+    case available(String)
+    case unreadable
+  }
+
+  static func passwordState() -> PasswordState {
+    switch KeychainStore.readOutcome(forKey: BackupPreferences.weeklyPasswordAccount) {
+    case .absent: return .unset
+    case .value(let value): return value.isEmpty ? .unset : .available(value)
+    case .unavailable: return .unreadable
+    }
+  }
+
+  @discardableResult
+  static func savePassword(_ password: String?) -> Bool {
+    guard let password, !password.isEmpty else {
+      return KeychainStore.set(nil, forKey: BackupPreferences.weeklyPasswordAccount)
+    }
+    return KeychainStore.set(password, forKey: BackupPreferences.weeklyPasswordAccount)
+  }
+
   @discardableResult
   static func export(model: MemoraModel, to folder: URL) async throws -> URL {
     let accessed = folder.startAccessingSecurityScopedResource()
     defer { if accessed { folder.stopAccessingSecurityScopedResource() } }
-    let package = try await model.makeBackupPackage()
+    let password: String?
+    switch passwordState() {
+    case .unset:
+      password = nil
+    case .available(let value):
+      password = value
+    case .unreadable:
+      // Never silently fall back to an unencrypted automatic backup.
+      throw BackupPackage.BackupError.passwordUnavailable
+    }
+    let package = try await model.makeBackupPackage(password: password)
     defer { try? FileManager.default.removeItem(at: package) }
     let name = WeeklyBackupFiles.prefix + timestampFormatter.string(from: .now)
     let destination = try await Task.detached(priority: .utility) {

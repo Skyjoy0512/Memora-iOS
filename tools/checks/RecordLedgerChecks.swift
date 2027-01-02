@@ -21,12 +21,15 @@ struct RecordLedgerChecks {
     try await permanentDeleteMarksDeleted()
     try await directDeleteAndUndo()
     try meetingLedgerTracksArchiveAndTrash()
-    print("RecordLedgerChecks: passed (existing-date backfill, unchanged save, edit, reorder, trash move/restore, permanent delete, undo, meeting archive)")
+    try restoreUsesRecordTimestampsAndClearsDeletion()
+    try legacyUserDefaultsImportUsesRecordTimestamps()
+    print("RecordLedgerChecks: passed (existing-date backfill, unchanged save, edit, reorder, trash move/restore, permanent delete, undo, meeting archive, restore record timestamps and tombstone clearing, legacy import timestamps)")
   }
 
   static func reset() throws {
     try sql("DELETE FROM documents; DELETE FROM record_ledger;")
     RecordArchiveTransaction.resetInMemoryState()
+    _ = RecordStore.loadMeetings()
   }
 
   static func backfillUsesExistingDates() async throws {
@@ -204,6 +207,125 @@ struct RecordLedgerChecks {
     try RecordStore.commitNow(writes: [("memoraTrash", Data("[]".utf8))], removing: [])
     let deleted = try ledger().first { $0.kind == .meeting && $0.id == id }!
     precondition(deleted.deletedAt != nil && deleted.deletedAt! >= deleteStarted)
+  }
+
+  static func restoreUsesRecordTimestampsAndClearsDeletion() throws {
+    try reset()
+    let old = Date(timeIntervalSince1970: 1_600_000_000)
+    // An existing empty meeting archive means the saved list was empty before restore.
+    try RecordStore.saveMeetingsNow([])
+    // An existing empty task archive exercises the non-absent archive path.
+    try RecordStore.commitNow(writes: [(RecordKind.task.collectionKey, Data("[]".utf8))], removing: [])
+
+    let taskID = UUID(), folderID = UUID(), personID = UUID(), journalID = UUID()
+    let sourceID = UUID(), documentID = UUID(), chatID = UUID(), meetingID = UUID()
+    try sql("""
+      INSERT OR REPLACE INTO record_ledger (kind, record_id, updated_at, deleted_at)
+      VALUES ('task', '\(taskID.uuidString.lowercased())', \(old.timeIntervalSince1970), \(old.timeIntervalSince1970));
+      """)
+    try sql("""
+      INSERT OR REPLACE INTO record_ledger (kind, record_id, updated_at, deleted_at)
+      VALUES ('meeting', '\(meetingID.uuidString.lowercased())', \(old.timeIntervalSince1970), \(old.timeIntervalSince1970));
+      """)
+
+    var trail = TaskTrail()
+    trail.createdAt = old
+    trail.movedAt = old
+    let task = MemoraTask(id: taskID, title: "restored task", isCompleted: false, trail: trail)
+    var folder = MemoraSpace(id: folderID, name: "restored folder", symbol: "folder")
+    folder.updatedAt = old
+    let person = Person(id: personID, name: "restored person")
+    let journal = LifeLogEntry(id: journalID, createdAt: old, title: "restored journal",
+                               summary: "summary", source: .iphone)
+    var source = ProjectSource(id: sourceID, kind: .note, title: "restored source")
+    source.createdAt = old
+    source.updatedAt = old
+    var document = MemoraDocument(id: documentID, title: "restored document", kind: .document)
+    document.createdAt = old
+    document.updatedAt = old
+    var chat = ProjectChatThread(id: chatID, title: "restored chat")
+    chat.createdAt = old
+    chat.updatedAt = old
+    var meeting = Meeting(id: meetingID, title: "restored meeting", createdAt: old, duration: 1,
+                          source: .recording, status: .ready, summary: "", keyPoints: [],
+                          decisions: [], openQuestions: [], transcript: [], spaceID: nil)
+    meeting.updatedAt = old.addingTimeInterval(10)
+
+    let restoreStarted = Date()
+    try RecordStore.commitNow(writes: [
+      (RecordKind.task.collectionKey, try RecordStore.encoded([task])),
+      (RecordKind.folder.collectionKey, try RecordStore.encoded([folder])),
+      (RecordKind.person.collectionKey, try RecordStore.encoded([person])),
+      (RecordKind.journal.collectionKey, try RecordStore.encoded([journal])),
+      (RecordKind.source.collectionKey, try RecordStore.encoded([source])),
+      (RecordKind.document.collectionKey, try RecordStore.encoded([document])),
+      (RecordKind.folderChat.collectionKey, try RecordStore.encoded([chat]))
+    ], removing: [], meetings: [meeting], timestampPolicy: .recordTime)
+
+    let rows = try ledger()
+    func row(_ kind: RecordKind, _ id: UUID) -> RecordLedgerRow {
+      guard let row = rows.first(where: { $0.kind == kind && $0.id == id }) else {
+        preconditionFailure("Missing restored ledger row for \(kind)")
+      }
+      return row
+    }
+    let expected: [(RecordKind, UUID, Date)] = [
+      (.task, taskID, old),
+      (.folder, folderID, old),
+      (.person, personID, Date(timeIntervalSince1970: 0)),
+      (.journal, journalID, old),
+      (.source, sourceID, old),
+      (.document, documentID, old),
+      (.folderChat, chatID, old),
+      (.meeting, meetingID, old.addingTimeInterval(10))
+    ]
+    for (kind, id, date) in expected {
+      let restored = row(kind, id)
+      precondition(restored.updatedAt == date, "Restore used wrong timestamp for \(kind)")
+      precondition(restored.deletedAt == nil, "Restore did not clear deletedAt for \(kind)")
+      precondition(restored.updatedAt < restoreStarted, "Restore used restore time for \(kind)")
+    }
+  }
+
+  static func legacyUserDefaultsImportUsesRecordTimestamps() throws {
+    try reset()
+    let old = Date(timeIntervalSince1970: 1_600_000_000)
+    let taskKey = RecordKind.task.collectionKey
+    UserDefaults.standard.removeObject(forKey: taskKey)
+    defer { UserDefaults.standard.removeObject(forKey: taskKey) }
+    let taskID = UUID()
+    let ref = old.timeIntervalSinceReferenceDate
+    let legacyTask = Data("[{\"id\":\"\(taskID.uuidString)\",\"title\":\"legacy task\",\"isCompleted\":false,\"trail\":{\"createdAt\":\(ref),\"movedAt\":\(ref)}}]".utf8)
+    UserDefaults.standard.set(legacyTask, forKey: taskKey)
+    let importStarted = Date()
+    guard case .data(let imported) = RecordStore.load(taskKey), imported == legacyTask else {
+      preconditionFailure("Legacy UserDefaults import did not return the stored bytes")
+    }
+    let taskRow = try ledger().first { $0.kind == .task && $0.id == taskID }
+    precondition(taskRow?.updatedAt == old && taskRow!.updatedAt < importStarted,
+                 "UserDefaults import used import time for a task")
+    precondition(taskRow?.deletedAt == nil)
+
+    try reset()
+    let meetingKey = RecordKind.meeting.collectionKey
+    UserDefaults.standard.removeObject(forKey: meetingKey)
+    defer { UserDefaults.standard.removeObject(forKey: meetingKey) }
+    let meetingID = UUID()
+    var meeting = Meeting(id: meetingID, title: "legacy meeting", createdAt: old, duration: 1,
+                          source: .recording, status: .ready, summary: "", keyPoints: [],
+                          decisions: [], openQuestions: [], transcript: [], spaceID: nil)
+    meeting.updatedAt = old.addingTimeInterval(5)
+    let legacyMeetings = try JSONEncoder().encode([meeting])
+    UserDefaults.standard.set(legacyMeetings, forKey: meetingKey)
+    let meetingImportStarted = Date()
+    guard case .data(let loadedMeetings) = RecordStore.load(meetingKey), loadedMeetings == legacyMeetings else {
+      preconditionFailure("Legacy UserDefaults meeting import failed")
+    }
+    try RecordStore.saveMeetingsNow([meeting])
+    let meetingRow = try ledger().first { $0.kind == .meeting && $0.id == meetingID }
+    precondition(meetingRow?.updatedAt == meeting.updatedAt && meetingRow!.updatedAt < meetingImportStarted,
+                 "UserDefaults meeting import used import time")
+    precondition(meetingRow?.deletedAt == nil)
   }
 
   static func ledger() throws -> [RecordLedgerRow] {

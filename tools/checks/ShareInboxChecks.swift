@@ -10,6 +10,8 @@ struct ShareInboxChecks {
     try await queue.updateProjects([project])
     let projects = try await queue.projects()
     precondition(projects == [project])
+    requireProtection(root, "root after projects")
+    requireProtection(root.appendingPathComponent("projects.json"), "projects.json")
     let id = UUID()
     let draft = try await queue.draft(id)
     let empty = try await queue.requests()
@@ -17,11 +19,19 @@ struct ShareInboxChecks {
     let fixture = root.appendingPathComponent("original.txt")
     try Data("共有メモ".utf8).write(to: fixture)
     let name = try ShareInboxQueue.stageFile(fixture, in: draft)
+    requireWritingProtection(root, "root during draft")
+    requireWritingProtection(draft, "draft folder")
+    requireWritingProtection(draft.appendingPathComponent(name), "staged file")
     let items = [ShareInboxItem(kind: .link, title: "記事", value: "https://example.com/plan"),
                  ShareInboxItem(kind: .file, title: "原本.txt", value: name),
                  ShareInboxItem(kind: .text, title: "メモ", value: "旅行について相談する")]
     let request = ShareInboxRequest(id: id, projectID: project.id, items: items)
     try await queue.publish(request)
+    let published = root.appendingPathComponent(id.uuidString, isDirectory: true)
+    requireProtection(root, "root after publish")
+    requireProtection(published, "published folder")
+    requireProtection(published.appendingPathComponent(name), "published file")
+    requireProtection(published.appendingPathComponent("manifest.json"), "published manifest")
     let reopened = ShareInboxQueue(root: root)
     let restored = try await reopened.requests()
     precondition(restored == [request])
@@ -156,6 +166,24 @@ struct ShareInboxChecks {
       try await queue.publish(.init(id: fullID, projectID: projectID, items: [.init(kind: .text, title: "Text", value: "Text")]))
       preconditionFailure("Queue budget ignored manifest size")
     } catch {}
+  }
+
+  static func requireProtection(_ url: URL, _ label: String) {
+    let values = try? url.resourceValues(forKeys: [.isExcludedFromBackupKey])
+    precondition(values?.isExcludedFromBackup == true, "\(label) must be excluded from backup")
+    let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
+    let protection = attributes?[.protectionKey]
+    precondition(protection as? String == FileProtectionType.complete.rawValue
+      || protection as? FileProtectionType == .complete,
+      "\(label) must have complete protection: \(String(describing: protection))")
+  }
+
+  static func requireWritingProtection(_ url: URL, _ label: String) {
+    let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
+    let protection = attributes?[.protectionKey]
+    precondition(protection as? String == FileProtectionType.completeUnlessOpen.rawValue
+      || protection as? FileProtectionType == .completeUnlessOpen,
+      "\(label) must use completeUnlessOpen while writing: \(String(describing: protection))")
   }
 
   static func sparseFile(_ url: URL, bytes: Int, pdf: Bool) throws {

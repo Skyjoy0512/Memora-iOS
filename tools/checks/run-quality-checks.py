@@ -61,6 +61,8 @@ SUITES = (
     ("async-persistence", "python3", "run-async-persistence-checks.py"),
     ("record-ledger", "bash", "run-record-ledger-checks.sh"),
     ("record-collection-archive", "bash", "run-record-collection-archive-checks.sh"),
+    ("protected-storage", "bash", "run-protected-storage-checks.sh"),
+    ("speech-input", "bash", "run-speech-input-checks.sh"),
 )
 
 

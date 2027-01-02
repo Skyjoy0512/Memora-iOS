@@ -90,6 +90,25 @@ final class SpeechInputService {
     defer { if runID == run { isStarting = false } }
     errorMessage = nil
 
+    // On-device recognition is required before asking for permissions or
+    // touching the microphone, so unsupported devices never start a request.
+    guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "ja-JP")) else {
+      errorMessage = SpeechInputPolicy.unavailableMessage
+      return
+    }
+    switch SpeechInputPolicy.availabilityDecision(
+      recognizerAvailable: true,
+      supportsOnDeviceRecognition: recognizer.supportsOnDeviceRecognition,
+      isAvailable: recognizer.isAvailable
+    ) {
+    case .reject(let message):
+      errorMessage = message
+      return
+    case .proceed:
+      break
+    }
+    guard runID == run else { return }
+
     // Each await can outlast the screen that asked for voice input, so the run
     // is re-checked before touching any state.
     guard await requestSpeechPermission() else {
@@ -102,11 +121,17 @@ final class SpeechInputService {
       return
     }
     guard runID == run else { return }
-    guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "ja-JP")), recognizer.isAvailable else {
-      errorMessage = "音声入力を利用できません。インターネット接続を確認してください。"
+    switch SpeechInputPolicy.availabilityDecision(
+      recognizerAvailable: true,
+      supportsOnDeviceRecognition: recognizer.supportsOnDeviceRecognition,
+      isAvailable: recognizer.isAvailable
+    ) {
+    case .reject(let message):
+      errorMessage = message
       return
+    case .proceed:
+      break
     }
-    guard runID == run else { return }
 
     // The permission prompts above can take a while, so the session is claimed
     // only now, and only if it is still free.
@@ -124,7 +149,7 @@ final class SpeechInputService {
 
       let request = SFSpeechAudioBufferRecognitionRequest()
       request.shouldReportPartialResults = true
-      request.requiresOnDeviceRecognition = recognizer.supportsOnDeviceRecognition
+      request.requiresOnDeviceRecognition = SpeechInputPolicy.requiresOnDeviceRecognition
       recognitionRequest = request
 
       let inputNode = audioEngine.inputNode

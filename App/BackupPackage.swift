@@ -10,6 +10,7 @@ enum BackupPackage {
   static let manifestName = "manifest.json"
   static let knowledgeName = "knowledge.json"
   static let mediaFolderName = "media"
+  static let encryptedFileName = "backup.memoraenc"
   static let currentVersion = 3
   static let maximumManifestBytes = 64 * 1024 * 1024
   static let maximumKnowledgeBytes = 64 * 1024 * 1024
@@ -76,6 +77,13 @@ enum BackupPackage {
     case personalWorkspaceRequired
     /// A recording or an unfinished draft is still in the way.
     case busy
+    /// An encrypted package needs a password to restore.
+    case passwordRequired
+    case emptyPassword
+    /// The password was wrong or the encrypted bytes were damaged.
+    case incorrectPasswordOrCorrupt
+    /// The saved weekly password could not be read; never fall back to plaintext.
+    case passwordUnavailable
 
     var errorDescription: String? {
       switch self {
@@ -115,14 +123,86 @@ enum BackupPackage {
         "端末内のバックアップは、個人ワークスペースに切り替えてから行ってください。"
       case .busy:
         "録音・解析・声の登録・復元中、または未保存の下書きがあるため復元できません。処理を終了して、もう一度お試しください。"
+      case .passwordRequired:
+        "このバックアップはパスワードで暗号化されています。パスワードを入力してください。"
+      case .emptyPassword:
+        "バックアップのパスワードを入力してください。"
+      case .incorrectPasswordOrCorrupt:
+        "パスワードが違うか、バックアップが壊れています。データは変更していません。"
+      case .passwordUnavailable:
+        "自動バックアップのパスワードを読み取れませんでした。ロックを解除してから、もう一度お試しください。"
       }
     }
   }
 
-  /// Writes a package into `directory` and returns its URL. Every file the
-  /// records point at must be present and copyable, or the export reports which
-  /// ones stopped it instead of writing an incomplete backup.
+  /// Writes a package into `directory` and returns its URL. With a password the
+  /// plaintext package is built only in protected temporary storage and the
+  /// returned folder contains just the encrypted container.
   static func write(
+    meetings: [Meeting],
+    spaces: [MemoraSpace],
+    tasks: [MemoraTask],
+    lifeLogEntries: [LifeLogEntry],
+    people: [Person],
+    aiHistory: [AIConversationEntry],
+    aiMemories: [AIMemory] = [],
+    mailDrafts: [MailDraft] = [],
+    companyTemplates: [CompanyTemplate] = [],
+    documents: [MemoraDocument] = [],
+    projectSources: [ProjectSource] = [],
+    projectChats: [ProjectChatThread] = [],
+    autoFilingRules: [MeetingAutoFilingRule] = [],
+    webResearchReports: [WebResearchReport] = [],
+    customSkills: [MemoraSkill] = [],
+    skillSelections: [SkillSelection] = [],
+    keptQuotes: [String: JournalKeptQuote] = [:],
+    knowledge: KnowledgeSnapshot = KnowledgeSnapshot(),
+    password: String? = nil,
+    into directory: URL
+  ) throws -> URL {
+    if let password {
+      guard !password.isEmpty else { throw BackupError.emptyPassword }
+      return try BackupSecureStorage.withSession { session in
+        let plain = try writePlainPackage(
+          meetings: meetings, spaces: spaces, tasks: tasks, lifeLogEntries: lifeLogEntries,
+          people: people, aiHistory: aiHistory, aiMemories: aiMemories, mailDrafts: mailDrafts,
+          companyTemplates: companyTemplates, documents: documents, projectSources: projectSources,
+          projectChats: projectChats, autoFilingRules: autoFilingRules,
+          webResearchReports: webResearchReports, customSkills: customSkills,
+          skillSelections: skillSelections, keptQuotes: keptQuotes, knowledge: knowledge,
+          into: session
+        )
+        BackupSecureStorage.protectTree(at: plain)
+        let packageURL = directory.appendingPathComponent(packageName(), isDirectory: true)
+        do {
+          try FileManager.default.createDirectory(at: packageURL, withIntermediateDirectories: true)
+          try BackupEncryption.encryptPackage(
+            at: plain,
+            to: packageURL.appendingPathComponent(encryptedFileName),
+            password: password
+          )
+          return packageURL
+        } catch {
+          try? FileManager.default.removeItem(at: packageURL)
+          throw error
+        }
+      }
+    }
+    return try writePlainPackage(
+      meetings: meetings, spaces: spaces, tasks: tasks, lifeLogEntries: lifeLogEntries,
+      people: people, aiHistory: aiHistory, aiMemories: aiMemories, mailDrafts: mailDrafts,
+      companyTemplates: companyTemplates, documents: documents, projectSources: projectSources,
+      projectChats: projectChats, autoFilingRules: autoFilingRules,
+      webResearchReports: webResearchReports, customSkills: customSkills,
+      skillSelections: skillSelections, keptQuotes: keptQuotes, knowledge: knowledge,
+      into: directory
+    )
+  }
+
+  /// Writes the existing plaintext package layout. Every file the records point
+  /// at must be present and copyable, or the export reports which ones stopped
+  /// it instead of writing an incomplete backup.
+  private static func writePlainPackage(
     meetings: [Meeting],
     spaces: [MemoraSpace],
     tasks: [MemoraTask],
@@ -251,7 +331,19 @@ enum BackupPackage {
   /// Reads the derived knowledge a package carries. It is a separate file so a
   /// large layer never inflates the manifest older builds read. A package
   /// without one simply has no knowledge yet.
-  static func readKnowledge(from packageURL: URL) throws -> KnowledgeSnapshot {
+  static func readKnowledge(from packageURL: URL, password: String? = nil) throws -> KnowledgeSnapshot {
+    if BackupEncryption.isEncryptedPackage(packageURL) {
+      guard let password, !password.isEmpty else { throw BackupError.passwordRequired }
+      return try BackupSecureStorage.withSession { session in
+        let plain = session.appendingPathComponent("package", isDirectory: true)
+        try BackupEncryption.decryptPackage(at: packageURL, to: plain, password: password)
+        return try readKnowledgePlain(from: plain)
+      }
+    }
+    return try readKnowledgePlain(from: packageURL)
+  }
+
+  private static func readKnowledgePlain(from packageURL: URL) throws -> KnowledgeSnapshot {
     let url = packageURL.appendingPathComponent(knowledgeName)
     guard FileManager.default.fileExists(atPath: url.path) else { return KnowledgeSnapshot() }
     let data: Data
@@ -271,7 +363,23 @@ enum BackupPackage {
 
   /// Reads and validates a package: identifiers, file names, and every file each
   /// record points at. Media is only put in place by `install(mediaFrom:)`.
-  static func read(from packageURL: URL) throws -> Manifest {
+  static func read(from packageURL: URL, password: String? = nil) throws -> Manifest {
+    if BackupEncryption.isEncryptedPackage(packageURL) {
+      guard let password, !password.isEmpty else { throw BackupError.passwordRequired }
+      return try BackupSecureStorage.withSession { session in
+        let plain = session.appendingPathComponent("package", isDirectory: true)
+        try BackupEncryption.decryptPackage(at: packageURL, to: plain, password: password)
+        return try readPlain(from: plain)
+      }
+    }
+    return try readPlain(from: packageURL)
+  }
+
+  static func isEncrypted(_ packageURL: URL) -> Bool {
+    BackupEncryption.isEncryptedPackage(packageURL)
+  }
+
+  private static func readPlain(from packageURL: URL) throws -> Manifest {
     try Task.checkCancellation()
     let data: Data
     do {

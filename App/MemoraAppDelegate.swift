@@ -80,6 +80,7 @@ final class MemoraAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificati
 
   @objc private func handleProtectedDataDidBecomeAvailable() {
     Task { @MainActor in
+      ProtectedFileMigration.runIfNeeded()
       await model.resumeAfterProtectedDataAvailable()
     }
   }

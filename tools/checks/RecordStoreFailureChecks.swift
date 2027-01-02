@@ -5,6 +5,7 @@ import Synchronization
 struct RecordStoreFailureChecks {
   @MainActor static func main() async throws {
     try legacyMarkerChecks()
+    try await falseTransactionResultChecks()
     try await draftQueueChecks()
     try RecordStore.saveNow("original", key: "record")
     try RecordStore.saveNow("draft", key: "draft")
@@ -97,6 +98,40 @@ struct RecordStoreFailureChecks {
       preconditionFailure("Legacy migration replaced a concurrent save")
     }
     print("RecordStoreFailureChecks: unreadable marker, retry, deletion protection and racing save passed")
+  }
+
+  @MainActor static func falseTransactionResultChecks() async throws {
+    let kind = RecordKind.task
+    let legacy = Data("[{\"id\":\"\(UUID().uuidString)\",\"title\":\"old\",\"isCompleted\":false}]".utf8)
+    let replacement = Data("[{\"id\":\"\(UUID().uuidString)\",\"title\":\"raced\",\"isCompleted\":false}]".utf8)
+
+    try LocalStore.shared.write(kind.collectionKey, data: legacy)
+    RecordArchiveTransaction.resetInMemoryState()
+    LocalStore.shared.writesAfterNextRead.withLock { $0[kind.collectionKey] = [kind.collectionKey: replacement] }
+    var threw = false
+    do {
+      let next = Data("[{\"id\":\"\(UUID().uuidString)\",\"title\":\"next\",\"isCompleted\":false}]".utf8)
+      try RecordStore.commitNow(writes: [(kind.collectionKey, next)], removing: [])
+    } catch {
+      threw = true
+    }
+    precondition(threw, "commitNow treated a false transaction result as success")
+    try LocalStore.shared.remove(kind.collectionKey)
+
+    try LocalStore.shared.write(kind.collectionKey, data: legacy)
+    RecordArchiveTransaction.resetInMemoryState()
+    LocalStore.shared.writesAfterNextRead.withLock { $0[kind.collectionKey] = [kind.collectionKey: replacement] }
+    let failures = Mutex(0)
+    let task = MemoraTask(id: UUID(), title: "saved", isCompleted: false)
+    RecordStore.save([task], key: kind.collectionKey, onFailure: {
+      failures.withLock { $0 += 1 }
+    })
+    await RecordStore.flushAsync()
+    for _ in 0..<1000 where failures.withLock({ $0 }) == 0 {
+      await Task.yield()
+    }
+    precondition(failures.withLock { $0 } == 1, "save treated a false transaction result as success")
+    try LocalStore.shared.remove(kind.collectionKey)
   }
 
   @MainActor static func draftQueueChecks() async throws {
@@ -256,4 +291,11 @@ final class QueueGateValue: Encodable, Sendable {
     }
     precondition(entered, "Queue gate did not start")
   }
+}
+
+enum MediaFiles {
+  static func resolve(_ name: String) -> URL? { nil }
+  static func reference(for url: URL) -> String? { nil }
+  static func writePhoto(_ data: Data) -> String? { nil }
+  static func deletePhoto(_ name: String) {}
 }

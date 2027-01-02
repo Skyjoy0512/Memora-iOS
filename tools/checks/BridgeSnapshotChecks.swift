@@ -19,6 +19,25 @@ struct TranscriptSegment {
 }
 
 enum MeetingSource: String { case recording }
+enum RecordPrivacyTarget: Hashable {
+  case meeting(UUID)
+  case journal(UUID)
+  case task(UUID)
+  case person(UUID)
+}
+struct AIRecordReference: Hashable {
+  var target: RecordPrivacyTarget
+  var fingerprint: String
+}
+struct ArtifactProjectSourceReference: Hashable {
+  var id: UUID
+  var projectID: UUID?
+  var fingerprint: String
+}
+struct ArtifactProvenance: Hashable {
+  var records: [AIRecordReference] = []
+  var projectSources: [ArtifactProjectSourceReference] = []
+}
 struct Meeting {
   var id: UUID
   var title: String
@@ -33,6 +52,7 @@ struct Meeting {
   var privacy = RecordPrivacy()
   var participantIDs: [UUID]?
   var displayTitle: String { title }
+  var effectivePrivacy: RecordPrivacy { privacy }
 }
 
 struct ProjectSource {
@@ -56,6 +76,10 @@ struct ProjectSource {
 
 struct MemoraDocument {
   enum Kind: String { case document, slides }
+  struct DraftOrigin {
+    var taskID: UUID
+    var meetingID: UUID
+  }
   var id: UUID
   var title: String
   var kind: Kind = .document
@@ -63,6 +87,10 @@ struct MemoraDocument {
   var plainText: String
   var spaceID: UUID?
   var additionalSpaceIDs: [UUID]?
+  var sourceProjectFileIDs: [UUID]?
+  var sourceRecordIDs: [UUID]?
+  var provenance: ArtifactProvenance?
+  var draftOrigin: DraftOrigin?
   var updatedAt = Date(timeIntervalSince1970: 1_800_000_000)
 }
 
@@ -159,14 +187,25 @@ struct BridgeSnapshotChecks {
                   evidenceIDs: evidenceIDs, sourceIDs: sources)
   }
 
+  static func cloudAllowed(_ classification: RecordPrivacy.Classification = .general) -> RecordPrivacy {
+    var privacy = RecordPrivacy(classification: classification)
+    privacy.allowsCloudAI = true
+    return privacy
+  }
+
   static func makeFixture() -> MemoraModel {
     let a = uuid("A001"), child = uuid("A002"), b = uuid("B001")
     let meetingA = uuid("M001"), meetingChild = uuid("M002"), meetingB = uuid("M003")
     let sensitiveMeeting = uuid("M004"), sampleMeeting = SampleContent.sampleMeetingID, unfiled = uuid("M005")
+    let deniedMeeting = uuid("M006"), unknownMeeting = uuid("M007")
     let pdf = uuid("S001"), note = uuid("S002"), sensitiveSource = uuid("S003"), webB = uuid("S004")
-    let docA = uuid("D001"), docB = uuid("D002")
+    let deniedSource = uuid("S005")
+    let docA = uuid("D001"), docB = uuid("D002"), docDenied = uuid("D003")
+    let docUnknownOrigin = uuid("D004"), docNoOrigin = uuid("D005")
     let taskA = uuid("T001"), taskSensitive = uuid("T002"), taskB = uuid("T003"), taskUnfiled = uuid("T004")
+    let taskDenied = uuid("T005"), taskUnknown = uuid("T006")
     let personOne = uuid("P001"), personSensitive = uuid("P002"), personUnused = uuid("P003")
+    let personDenied = uuid("P004")
 
     let model = MemoraModel()
     model.spaces = [
@@ -177,50 +216,80 @@ struct BridgeSnapshotChecks {
     model.meetings = [
       Meeting(id: meetingA, title: "Meeting A", summary: "SUMMARY_SECRET_A", notes: "NOTE_SECRET_A",
               transcript: [TranscriptSegment(timestamp: 1, speaker: "A", text: "TRANSCRIPT_SECRET_A")],
-              spaceID: a, privacy: RecordPrivacy(classification: .general), participantIDs: [personOne, personSensitive]),
+              spaceID: a, privacy: cloudAllowed(), participantIDs: [personOne, personSensitive, personDenied]),
       Meeting(id: meetingChild, title: "Meeting Child", summary: "SUMMARY_CHILD", notes: "NOTE_CHILD",
               transcript: [TranscriptSegment(timestamp: 2, speaker: "C", text: "TRANSCRIPT_CHILD")],
-              spaceID: child, privacy: RecordPrivacy(classification: .general)),
+              spaceID: child, privacy: cloudAllowed()),
       Meeting(id: meetingB, title: "Meeting B", summary: "SUMMARY_B", notes: "NOTE_B",
               transcript: [TranscriptSegment(timestamp: 3, speaker: "B", text: "TRANSCRIPT_B")],
-              spaceID: b, privacy: RecordPrivacy(classification: .general)),
+              spaceID: b, privacy: cloudAllowed()),
       Meeting(id: sensitiveMeeting, title: "SENSITIVE_MEETING", summary: "SENSITIVE_SUMMARY",
               transcript: [TranscriptSegment(timestamp: 4, speaker: "S", text: "SENSITIVE_TRANSCRIPT")],
-              spaceID: a, privacy: RecordPrivacy(classification: .sensitive)),
+              spaceID: a, privacy: cloudAllowed(.sensitive)),
       Meeting(id: sampleMeeting, title: "SAMPLE_MEETING", summary: "SAMPLE_SUMMARY",
-              spaceID: SampleContent.sampleSpaceID, privacy: RecordPrivacy(classification: .general)),
+              spaceID: SampleContent.sampleSpaceID, privacy: cloudAllowed()),
       Meeting(id: unfiled, title: "Unfiled Meeting", summary: "SUMMARY_UNFILED",
-              privacy: RecordPrivacy(classification: .general))
+              privacy: cloudAllowed()),
+      Meeting(id: deniedMeeting, title: "DENIED_MEETING", summary: "DENIED_SUMMARY",
+              transcript: [TranscriptSegment(timestamp: 5, speaker: "D", text: "DENIED_TRANSCRIPT")],
+              spaceID: a, privacy: RecordPrivacy(classification: .general)),
+      Meeting(id: unknownMeeting, title: "UNKNOWN_MEETING", summary: "UNKNOWN_SUMMARY",
+              spaceID: a, privacy: {
+                var privacy = RecordPrivacy(classification: .unknown)
+                privacy.allowsCloudAI = true
+                return privacy
+              }())
     ]
     model.projectSources = [
       ProjectSource(id: pdf, projectID: a, kind: .pdf, title: "PDF A",
                     originalURL: URL(string: "https://example.invalid/doc?token=SECRET_QUERY#frag"),
                     extractedTextReference: "pdf.txt", pageCount: 2,
-                    privacy: RecordPrivacy(classification: .general)),
+                    privacy: cloudAllowed()),
       ProjectSource(id: note, projectID: a, kind: .note, title: "Note A",
-                    extractedTextReference: "note.txt", privacy: RecordPrivacy(classification: .general)),
+                    extractedTextReference: "note.txt", privacy: cloudAllowed()),
       ProjectSource(id: sensitiveSource, projectID: a, kind: .pdf, title: "SENSITIVE_SOURCE",
-                    privacy: RecordPrivacy(classification: .sensitive), summary: "SOURCE_SENSITIVE_TEXT"),
+                    privacy: cloudAllowed(.sensitive), summary: "SOURCE_SENSITIVE_TEXT"),
       ProjectSource(id: webB, projectID: b, kind: .web, title: "Web B",
-                    privacy: RecordPrivacy(classification: .general), summary: "SOURCE_B_TEXT")
+                    privacy: cloudAllowed(), summary: "SOURCE_B_TEXT"),
+      ProjectSource(id: deniedSource, projectID: a, kind: .pdf, title: "DENIED_SOURCE",
+                    privacy: RecordPrivacy(classification: .general), summary: "DENIED_SOURCE_TEXT")
     ]
     model.documents = [
-      MemoraDocument(id: docA, title: "Doc A", markdown: "DOC_A_BODY", plainText: "DOC_A_BODY", spaceID: a),
-      MemoraDocument(id: docB, title: "Doc B", markdown: "DOC_B_BODY", plainText: "DOC_B_BODY", spaceID: b)
+      MemoraDocument(id: docA, title: "Doc A", markdown: "DOC_A_BODY", plainText: "DOC_A_BODY", spaceID: a,
+                     sourceRecordIDs: [meetingA]),
+      MemoraDocument(id: docB, title: "Doc B", markdown: "DOC_B_BODY", plainText: "DOC_B_BODY", spaceID: b,
+                     sourceRecordIDs: [meetingB]),
+      MemoraDocument(id: docDenied, title: "DENIED_DOC", markdown: "DENIED_DOC_BODY",
+                     plainText: "DENIED_DOC_BODY", spaceID: a, sourceRecordIDs: [deniedMeeting]),
+      MemoraDocument(id: docUnknownOrigin, title: "UNKNOWN_ORIGIN_DOC", markdown: "UNKNOWN_ORIGIN_BODY",
+                     plainText: "UNKNOWN_ORIGIN_BODY", spaceID: a, sourceRecordIDs: [uuid("M999")]),
+      MemoraDocument(id: docNoOrigin, title: "NO_ORIGIN_DOC", markdown: "NO_ORIGIN_BODY",
+                     plainText: "NO_ORIGIN_BODY", spaceID: a)
     ]
     model.tasks = [
       MemoraTask(id: taskA, title: "Task A", detail: "TASK_A_DETAIL", meetingID: meetingA,
-                 privacy: RecordPrivacy(classification: .general)),
+                 privacy: cloudAllowed()),
       MemoraTask(id: taskSensitive, title: "SENSITIVE_TASK", detail: "TASK_SENSITIVE_DETAIL",
-                 meetingID: meetingA, privacy: RecordPrivacy(classification: .sensitive)),
+                 meetingID: meetingA, privacy: cloudAllowed(.sensitive)),
       MemoraTask(id: taskB, title: "Task B", detail: "TASK_B_DETAIL", meetingID: meetingB),
-      MemoraTask(id: taskUnfiled, title: "Task Unfiled", detail: "TASK_UNFILED_DETAIL")
+      MemoraTask(id: taskUnfiled, title: "Task Unfiled", detail: "TASK_UNFILED_DETAIL",
+                 privacy: cloudAllowed()),
+      MemoraTask(id: taskDenied, title: "DENIED_TASK", detail: "DENIED_TASK_DETAIL",
+                 meetingID: meetingA, privacy: RecordPrivacy(classification: .general)),
+      MemoraTask(id: taskUnknown, title: "UNKNOWN_TASK", detail: "UNKNOWN_TASK_DETAIL",
+                 privacy: {
+                   var privacy = RecordPrivacy(classification: .unknown)
+                   privacy.allowsCloudAI = true
+                   return privacy
+                 }())
     ]
     model.people = [
-      Person(id: personOne, name: "Person One", note: "PERSON_ONE_NOTE", privacy: RecordPrivacy(classification: .general)),
+      Person(id: personOne, name: "Person One", note: "PERSON_ONE_NOTE", privacy: cloudAllowed()),
       Person(id: personSensitive, name: "SENSITIVE_PERSON", note: "SENSITIVE_PERSON_NOTE",
-             privacy: RecordPrivacy(classification: .sensitive)),
-      Person(id: personUnused, name: "Unused Person", note: "UNUSED_PERSON_NOTE")
+             privacy: cloudAllowed(.sensitive)),
+      Person(id: personUnused, name: "Unused Person", note: "UNUSED_PERSON_NOTE", privacy: cloudAllowed()),
+      Person(id: personDenied, name: "DENIED_PERSON", note: "DENIED_PERSON_NOTE",
+             privacy: RecordPrivacy(classification: .general))
     ]
 
     let evMeeting = evidence(id: "E001", type: .meeting, source: meetingA, excerpt: "TRANSCRIPT_SECRET_A")
@@ -271,7 +340,8 @@ struct BridgeSnapshotChecks {
     return model
   }
 
-  static func settings(all: Bool = false, folders: [UUID] = [], summaries: Bool = true, transcripts: Bool = true,
+  static func settings(all: Bool = false, folders: [UUID] = [], allFolders: Bool = true,
+                       summaries: Bool = true, transcripts: Bool = true,
                        notes: Bool = false, knowledge: Bool = false, tasks: Bool = false, documents: Bool = false,
                        people: Bool = false) -> BridgeShareSettings {
     var value = BridgeShareSettings()
@@ -284,6 +354,7 @@ struct BridgeSnapshotChecks {
     value.includeDocuments = documents
     value.includePeople = people
     value.folderIDs = folders
+    value.folderSelection = !folders.isEmpty ? .selected : (allFolders ? .all : .none)
     if all {
       value.includeSummaries = true
       value.includeTranscripts = true
@@ -415,9 +486,12 @@ struct BridgeSnapshotChecks {
     scenarios.append(try scenario("documents_only", model: {
       let value = MemoraModel()
       value.spaces = model.spaces
+      var origin = model.meetings[0]
+      origin.spaceID = b
+      value.meetings = [origin]
       value.documents = [model.documents[0]]
       return value
-    }(), settings: settings(summaries: false, transcripts: false, documents: true),
+    }(), settings: settings(folders: [a], summaries: false, transcripts: false, documents: true),
       required: [docA], forbidden: [pdf, note, meetingA], forbiddenStrings: ["TRANSCRIPT_SECRET_A"]))
     scenarios.append(try scenario("empty", model: {
       let value = MemoraModel()
@@ -435,6 +509,30 @@ struct BridgeSnapshotChecks {
       required: ["record:\(uuid("M005"))", taskUnfiled],
       forbidden: [sensitive, sample, taskSensitive, personSensitive],
       forbiddenStrings: ["SENSITIVE_SUMMARY", "SAMPLE_SUMMARY"]))
+
+    let deniedMeeting = "record:\(uuid("M006"))", unknownMeeting = "record:\(uuid("M007"))"
+    let deniedSource = "source:\(uuid("S005"))"
+    let docDenied = "document:\(uuid("D003"))", docUnknownOrigin = "document:\(uuid("D004"))"
+    let docNoOrigin = "document:\(uuid("D005"))"
+    let taskDenied = "task:\(uuid("T005"))", taskUnknown = "task:\(uuid("T006"))"
+    let personDenied = "person:\(uuid("P004"))"
+    scenarios.append(try scenario("unselected_sends_nothing", model: model,
+      settings: settings(all: true, allFolders: false),
+      required: [],
+      forbidden: [meetingA, meetingB, child, "record:\(uuid("M005"))", pdf, note, docA, docB, taskA,
+                  taskUnfiled, personOne, kA, kSource, kDoc, kTask, kPerson, eventA, evMeeting],
+      forbiddenStrings: ["SUMMARY_SECRET_A", "TRANSCRIPT_SECRET_A", "DOC_A_BODY", "TASK_A_DETAIL",
+                        "PERSON_ONE_NOTE", "EXTRACTED_PDF_TEXT", "VALUE_A"]))
+    scenarios.append(try scenario("permission_and_origin_excluded", model: model,
+      settings: settings(all: true),
+      required: [meetingA, pdf, note, docA, taskA, personOne, kA, evMeeting, eventA],
+      forbidden: [deniedMeeting, unknownMeeting, sensitive, sample, deniedSource, sensitiveSource,
+                  docDenied, docUnknownOrigin, docNoOrigin, taskDenied, taskUnknown, taskSensitive,
+                  personDenied, personSensitive, personUnused, kSensitive, kSensitiveSource, kRejected],
+      forbiddenStrings: ["DENIED_SUMMARY", "DENIED_TRANSCRIPT", "UNKNOWN_SUMMARY", "DENIED_SOURCE_TEXT",
+                        "DENIED_DOC_BODY", "UNKNOWN_ORIGIN_BODY", "NO_ORIGIN_BODY", "DENIED_TASK_DETAIL",
+                        "UNKNOWN_TASK_DETAIL", "DENIED_PERSON_NOTE", "SENSITIVE_SUMMARY",
+                        "SENSITIVE_TRANSCRIPT", "SENSITIVE_PERSON_NOTE", "VALUE_SENSITIVE"]))
 
     let output = URL(fileURLWithPath: CommandLine.arguments[1])
     let data = try JSONSerialization.data(withJSONObject: scenarios, options: [.prettyPrinted, .sortedKeys])

@@ -55,7 +55,8 @@ extension RecordStore {
     removing removals: [String],
     meetings: [Meeting],
     prepared: [UUID: Data] = [:],
-    timingLabel: String? = nil
+    timingLabel: String? = nil,
+    timestampPolicy: RecordLedgerTimestampPolicy = .changeTime
   ) throws {
     // The companion drafts are settled only for the keys this operation owns.
     // Capture them before waiting, since a queued save may finish while the
@@ -69,7 +70,8 @@ extension RecordStore {
       }
       #endif
       try commitMeetingsLocked(writes: writes, removing: removals, expecting: [],
-                               meetings: meetings, prepared: prepared, timingLabel: timingLabel)
+                               meetings: meetings, prepared: prepared, timingLabel: timingLabel,
+                               timestampPolicy: timestampPolicy)
     }
     settleDataWrites(revisions)
   }
@@ -142,7 +144,8 @@ extension RecordStore {
     expecting expected: [(key: String, data: Data?)],
     meetings: [Meeting]?,
     prepared: [UUID: Data] = [:],
-    timingLabel: String? = nil
+    timingLabel: String? = nil,
+    timestampPolicy: RecordLedgerTimestampPolicy = .changeTime
   ) throws {
     // A load that failed closes the writer, not only the screen: a queued save
     // must not rebuild an archive whose damage was just detected.
@@ -168,13 +171,14 @@ extension RecordStore {
         }
         change = try MeetingArchive.change(from: nil, to: meetings, collection: source,
                                             prepared: prepared)
-        meetingLedger = RecordMeetingLedgerInput(
-          initial: meetings.map { meeting in
-            (id: meeting.id,
-             timestamp: meeting.updatedAt ?? meeting.createdAt)
-          },
-          changed: [], removed: [], presentIDs: Set(meetings.map(\.id))
-        )
+        let ownTimes = meetings.map { meeting in
+          (id: meeting.id, timestamp: meeting.updatedAt ?? meeting.createdAt)
+        }
+        meetingLedger = timestampPolicy == .recordTime
+          ? RecordMeetingLedgerInput(initial: [], changed: [], removed: [],
+                                     presentIDs: Set(meetings.map(\.id)), recordTime: ownTimes)
+          : RecordMeetingLedgerInput(initial: ownTimes, changed: [], removed: [],
+                                     presentIDs: Set(meetings.map(\.id)))
         documents.append((key: MeetingArchive.manifestKey,
                           data: try MeetingArchive.manifestData(change.manifest)))
         // The switch lands only over the exact collection the model loaded and
@@ -200,9 +204,18 @@ extension RecordStore {
         }
         let present = Set(meetings.map(\.id))
         let removed = previous.map(\.id).filter { !present.contains($0) }
-        meetingLedger = RecordMeetingLedgerInput(
-          initial: [], changed: changed, removed: removed, presentIDs: present
-        )
+        if timestampPolicy == .recordTime {
+          meetingLedger = RecordMeetingLedgerInput(
+            initial: [], changed: [], removed: removed, presentIDs: present,
+            recordTime: meetings.map { meeting in
+              (id: meeting.id, timestamp: meeting.updatedAt ?? meeting.createdAt)
+            }
+          )
+        } else {
+          meetingLedger = RecordMeetingLedgerInput(
+            initial: [], changed: changed, removed: removed, presentIDs: present
+          )
+        }
         change = try MeetingArchive.change(from: meetingBase, to: meetings, collection: nil,
                                             prepared: prepared)
         if change.manifestChanged {
@@ -217,7 +230,8 @@ extension RecordStore {
     }
     let writeStartedAt = Date()
     let landed = try commitDocumentsLocked(
-      writes: documents, removing: removals, expecting: expected, meetingLedger: meetingLedger
+      writes: documents, removing: removals, expecting: expected, meetingLedger: meetingLedger,
+      timestampPolicy: timestampPolicy
     )
     #if canImport(UIKit)
     if let timingLabel {

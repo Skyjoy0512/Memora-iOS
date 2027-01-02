@@ -29,17 +29,21 @@ actor ShareInboxQueue {
   }
 
   func updateProjects(_ projects: [ShareInboxProject]) throws {
-    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    try ShareInboxProtection.beginWriting(root)
     let data = try JSONEncoder().encode(Array(projects.prefix(1_000)))
     guard data.count <= 256 * 1024 else { throw Failure.tooLarge }
-    try data.write(to: root.appendingPathComponent("projects.json"), options: .atomic)
+    let file = root.appendingPathComponent("projects.json")
+    try data.write(to: file, options: .atomic)
+    try ShareInboxProtection.protectWhileWriting(file)
+    try ShareInboxProtection.finishWriting(root)
   }
 
   func draft(_ id: UUID) throws -> URL {
-    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    try ShareInboxProtection.beginWriting(root)
     let folder = root.appendingPathComponent(".partial-" + id.uuidString, isDirectory: true)
     guard !FileManager.default.fileExists(atPath: folder.path) else { throw Failure.invalid }
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+    try ShareInboxProtection.beginWriting(folder)
     return folder
   }
 
@@ -68,6 +72,7 @@ actor ShareInboxQueue {
     let name = UUID().uuidString + (suffix.isEmpty ? "" : "." + suffix)
     let output = folder.appendingPathComponent(name)
     guard FileManager.default.createFile(atPath: output.path, contents: nil) else { throw Failure.invalid }
+    try ShareInboxProtection.protectWhileWriting(output)
     let writer = try FileHandle(forWritingTo: output)
     defer { try? writer.close() }
     var count = 0
@@ -96,8 +101,18 @@ actor ShareInboxQueue {
     let data = try JSONEncoder().encode(request)
     guard data.count <= 2 * 1024 * 1024 else { throw Failure.tooLarge }
     guard pending.count < 20, try Self.occupiedBytes(in: root) <= Self.maximumQueueBytes - data.count else { throw Failure.full }
-    try data.write(to: folder.appendingPathComponent("manifest.json"), options: .atomic)
-    try FileManager.default.moveItem(at: folder, to: root.appendingPathComponent(request.id.uuidString, isDirectory: true))
+    let manifest = folder.appendingPathComponent("manifest.json")
+    try data.write(to: manifest, options: .atomic)
+    try ShareInboxProtection.protectWhileWriting(manifest)
+    let published = root.appendingPathComponent(request.id.uuidString, isDirectory: true)
+    try FileManager.default.moveItem(at: folder, to: published)
+    do {
+      try ShareInboxProtection.finishWriting(published)
+      try ShareInboxProtection.finishWriting(root)
+    } catch {
+      try? FileManager.default.removeItem(at: published)
+      throw Failure.invalid
+    }
   }
 
   func requests() throws -> [ShareInboxRequest] {

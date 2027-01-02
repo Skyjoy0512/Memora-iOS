@@ -137,7 +137,7 @@ struct RecordRowArchive {
     let encoder = JSONEncoder()
     guard let previous else {
       _ = try uniqueIDs(records)
-      let rows = rebuiltRows(records, legacy: collection)
+      let rows = rebuiltRows(records, legacy: collection, kind: kind)
       return Change(manifest: Manifest(ids: records.map(\.id)), manifestChanged: true,
                     documents: rows.map { (kind.rowKey($0.id), $0.document) },
                     removals: [kind.collectionKey],
@@ -148,7 +148,7 @@ struct RecordRowArchive {
       _ = try uniqueIDs(records)
       var documents: [(key: String, data: Data)] = []
       for (record, stored) in zip(records, previous)
-      where !RecordJSONArray.equivalent(record.payload, stored.payload) {
+      where !kind.payloadsEquivalent(record.payload, stored.payload) {
         documents.append((kind.rowKey(record.id), try row(record, encoder: encoder)))
       }
       return Change(manifest: Manifest(ids: []), manifestChanged: false, documents: documents,
@@ -165,7 +165,7 @@ struct RecordRowArchive {
         documents.append((kind.rowKey(record.id), try row(record, encoder: encoder)))
         continue
       }
-      if !RecordJSONArray.equivalent(previous[position].payload, record.payload) {
+      if !kind.payloadsEquivalent(previous[position].payload, record.payload) {
         documents.append((kind.rowKey(record.id), try row(record, encoder: encoder)))
       }
     }
@@ -185,7 +185,7 @@ struct RecordRowArchive {
     return stale + change.removals
   }
 
-  static func rebuiltRows(_ records: [RecordJSONArray.Entry], legacy: Data?) -> [Row] {
+  static func rebuiltRows(_ records: [RecordJSONArray.Entry], legacy: Data?, kind: RecordKind) -> [Row] {
     if let legacy, let slices = try? RecordJSONArray.objectRanges(in: legacy), slices.count == records.count {
       var rows: [Row] = []
       rows.reserveCapacity(slices.count)
@@ -194,7 +194,7 @@ struct RecordRowArchive {
         guard RecordJSONArray.id(in: payload) == records[index].id else {
           return encodedRows(records)
         }
-        let chosen = RecordJSONArray.equivalent(payload, records[index].payload)
+        let chosen = kind.payloadsEquivalent(payload, records[index].payload)
           ? payload : records[index].payload
         rows.append(Row(id: records[index].id, document: document(chosen)))
       }
