@@ -50,9 +50,7 @@ enum AudioInbox {
   }
 
   private static func applyProtection(to url: URL) throws {
-    #if !os(macOS)
     try FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: url.path)
-    #endif
   }
 
   private static func excludeFromBackup(_ url: URL) throws {
