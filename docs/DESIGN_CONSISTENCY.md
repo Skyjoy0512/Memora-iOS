@@ -155,6 +155,9 @@
 | デバイス詳細（OmiDeviceDetailView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | データの保存先と外部送信（PrivacyStorageView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | バックアップ（SettingsBackupView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
+| バックアップを書き出す（BackupExportOptionsView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
+| バックアップを復元（BackupRestorePasswordView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
+| 自動バックアップのパスワード（WeeklyBackupPasswordView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | フォルダ（DocumentSpacePickerSheet.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | フォルダの図柄（FolderIconPickerSheet.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | フォルダを作成（FileCreationSheet.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
