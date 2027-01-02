@@ -86,24 +86,36 @@ in `docs/QUALITY_TESTING.md`.
 ## Apple Watch recordings
 
 - The Watch records AAC mono parts and sends them with WatchConnectivity
-  `transferFile`. Each part carries the recording id, part index/count, start
-  time, duration and final flag. The iPhone moves every received file
-  immediately into the dedicated `Application Support/Memora/WatchInbox`
-  folder (excluded from backup), never the open-in Inbox.
-- A recording is imported only after all of its parts arrive. Parts are joined
-  in order and passed to `importAudio` with the recording id as the note id,
-  the Watch start time, title `Apple Watchの録音`, source `appleWatch`, and no
-  screen change. A missing, unreadable or clearly short combined audio result
-  is a failure: the inbox files stay and no saved acknowledgement is sent.
-- The `savedAck` is queued only after the note is saved, persisted until the
-  WatchConnectivity session is active, and sent with `transferUserInfo`.
-  Processed recording ids are persisted in `WatchImportState.json`; a resent
-  recording (even after the note was deleted) is acknowledged and removed from
-  the inbox without importing it again. Failed recordings stay in the inbox
-  while later recordings continue.
+  `transferFile`. Local part files may skip numbers after a crash or an
+  unreadable part; the transfer metadata always renumbers the readable,
+  existing parts contiguously from 0 with the matching readable count, and
+  delivery bookkeeping uses the same wire index. Each part carries the
+  recording id, wire part index/count, start time, duration and final flag.
+  The iPhone moves every received file immediately into the dedicated
+  `Application Support/Memora/WatchInbox` folder (excluded from backup), never
+  the open-in Inbox.
+- A recording is imported only after all of its wire parts arrive. Parts are
+  joined in order and passed to `importAudio` with the recording id as the note
+  id, the Watch start time, title `Apple Watchの録音`, source `appleWatch`, and
+  no screen change. A missing, unreadable or clearly short combined audio
+  result is a failure: the inbox files stay and no saved acknowledgement is
+  sent. Only `unreadablePart` and `noAudioTrack` mark a recording unreadable;
+  disk pressure or an interrupted export is retried on the next pass.
+- The `savedAck` is queued only after the note is saved, persisted through a
+  serialized queue until the WatchConnectivity session is active, and sent
+  with `transferUserInfo`. Processed recording ids are persisted in
+  `WatchImportState.json`; a resent recording (even after the note was deleted)
+  is acknowledged and removed from the inbox without importing it again.
+  Failed recordings stay in the inbox while later recordings continue.
+- Unreadable Watch parts stay on disk and are excluded from transfer; the
+  recording list marks them. After `savedAck`, only readable parts are deleted,
+  so unreadable files remain. A recording with no readable part is never marked
+  saved. Failed final saves keep their pending metadata so the next recording
+  can start without losing the earlier audio.
 - The Watch deletes its audio only after receiving `savedAck`; its recording
   folder is excluded from backup. An unreadable `index.json` is kept under an
-  `index.unreadable-*` name and playable audio folders are recovered on launch.
+  `index.unreadable-*` name and audio folders, including unreadable parts, are
+  recovered on launch.
 - `importAudio` itself does not refuse imports because the iPhone is recording
   or showing a team workspace; only the Watch import coordinator waits while
   the iPhone is recording, locked, restoring, importing or showing a team
