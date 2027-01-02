@@ -18,11 +18,15 @@ struct SettingsBackupView: View {
   @State private var isBulkDeletePresented = false
   @State private var isExportOptionsPresented = false
   @State private var exportRecoveryRequested = false
+  @State private var pendingExportRequested = false
+  @State private var pendingExportPassword: String?
   @State private var pendingRestoreURL: URL?
+  @State private var pendingRestoreAccessed = false
   @State private var isRestorePasswordPresented = false
   @State private var isWeeklyPasswordPresented = false
   @State private var weeklyPasswordConfigured = false
   @State private var weeklyPasswordUnreadable = false
+  @State private var weeklyPasswordNeedsReset = false
   @State private var breakdown = StorageUsage.Breakdown(audio: 0, photos: 0, other: 0)
   @AppStorage(BackupPreferences.lastExportedAtKey) private var lastExportedAt = 0.0
   @AppStorage(BackupPreferences.weeklyEnabledKey) private var weeklyEnabled = false
@@ -155,7 +159,8 @@ struct SettingsBackupView: View {
         } label: {
           SettingsValue(title: "自動バックアップのパスワード",
             value: weeklyPasswordUnreadable ? "確認できません"
-              : (weeklyPasswordConfigured ? "設定済み" : "暗号化されていません"),
+              : (weeklyPasswordNeedsReset ? "パスワードを設定し直してください"
+                : (weeklyPasswordConfigured ? "設定済み" : "暗号化されていません")),
             icon: .lock)
         }
         .buttonStyle(MemoraRowButtonStyle())
@@ -171,6 +176,8 @@ struct SettingsBackupView: View {
         }
         if weeklyPasswordUnreadable {
           Text("パスワードを読み取れませんでした。暗号化されていないバックアップには切り替えません。ロックを解除してから、もう一度お試しください。")
+        } else if weeklyPasswordNeedsReset {
+          Text("自動バックアップのパスワードが見つかりません。パスワードを設定し直してください。暗号化されていないバックアップには切り替えません。")
         } else if weeklyPasswordConfigured {
           Text("自動バックアップはパスワードで暗号化されます。パスワードを変えても、以前のバックアップには変更前のパスワードが必要です。")
         } else {
@@ -363,15 +370,26 @@ struct SettingsBackupView: View {
     .fileImporter(isPresented: $isWeeklyFolderPickerPresented, allowedContentTypes: [.folder]) { result in
       chooseWeeklyFolder(result)
     }
-    .sheet(isPresented: $isExportOptionsPresented) {
+    .sheet(isPresented: $isExportOptionsPresented, onDismiss: {
+      guard pendingExportRequested else { return }
+      pendingExportRequested = false
+      let recovery = exportRecoveryRequested
+      let password = pendingExportPassword
+      pendingExportPassword = nil
+      Task { @MainActor in
+        try? await Task.sleep(for: .milliseconds(100))
+        performExport(recoveringArchive: recovery, password: password)
+      }
+    }) {
       BackupExportOptionsView(isRecovery: exportRecoveryRequested) { password in
-        performExport(recoveringArchive: exportRecoveryRequested, password: password)
+        pendingExportPassword = password
+        pendingExportRequested = true
       }
     }
-    .sheet(isPresented: $isRestorePasswordPresented, onDismiss: { pendingRestoreURL = nil }) {
+    .sheet(isPresented: $isRestorePasswordPresented, onDismiss: finishRestoreAccess) {
       if let url = pendingRestoreURL {
         BackupRestorePasswordView { password in
-          performRestore(url: url, password: password)
+          await attemptRestore(url: url, password: password)
         }
       }
     }
@@ -510,6 +528,8 @@ struct SettingsBackupView: View {
   private func export(recoveringArchive: Bool = false) {
     guard !isWorking else { return }
     exportRecoveryRequested = recoveringArchive
+    pendingExportRequested = false
+    pendingExportPassword = nil
     isExportOptionsPresented = true
   }
 
@@ -560,22 +580,47 @@ struct SettingsBackupView: View {
       return
     }
     guard !isWorking else { return }
-    if BackupPackage.isEncrypted(url) {
-      pendingRestoreURL = url
-      isRestorePasswordPresented = true
-      return
+    statusMessage = nil
+    let accessed = url.startAccessingSecurityScopedResource()
+    activeWork = .restoring
+    Task { @MainActor in
+      do {
+        let kind = try await BackupPackage.accessKind(at: url)
+        activeWork = nil
+        switch BackupRestoreFlow.action(for: kind) {
+        case .requestPassword:
+          pendingRestoreURL = url
+          pendingRestoreAccessed = accessed
+          await presentRestorePassword()
+        case .restoreWithoutPassword, .fail:
+          performRestore(url: url, password: nil, accessed: accessed)
+        }
+      } catch {
+        activeWork = nil
+        switch BackupRestoreFlow.action(after: error) {
+        case .restoreWithoutPassword, .requestPassword:
+          // Detection could not classify the package; a restore attempt still
+          // opens the password screen when the package turns out encrypted.
+          performRestore(url: url, password: nil, accessed: accessed)
+        case .fail:
+          if accessed { url.stopAccessingSecurityScopedResource() }
+          errorMessage = message(for: error)
+        }
+      }
     }
-    performRestore(url: url, password: nil)
   }
 
-  private func performRestore(url: URL, password: String?) {
-    guard !isWorking else { return }
+  private func performRestore(url: URL, password: String?, accessed: Bool) {
+    guard !isWorking else {
+      if accessed { url.stopAccessingSecurityScopedResource() }
+      return
+    }
     statusMessage = nil
     activeWork = .restoring
-    let accessed = url.startAccessingSecurityScopedResource()
-    Task {
+    Task { @MainActor in
+      var keepAccess = false
       defer {
-        if accessed { url.stopAccessingSecurityScopedResource() }
+        if accessed && !keepAccess { url.stopAccessingSecurityScopedResource() }
         activeWork = nil
         refreshUsage()
         refreshOldAudio()
@@ -584,9 +629,54 @@ struct SettingsBackupView: View {
         try await model.restoreBackup(from: url, password: password)
         statusMessage = "バックアップから復元しました。"
       } catch {
-        errorMessage = message(for: error)
+        switch BackupRestoreFlow.action(after: error) {
+        case .requestPassword:
+          keepAccess = true
+          pendingRestoreURL = url
+          pendingRestoreAccessed = accessed
+          activeWork = nil
+          await presentRestorePassword()
+        default:
+          errorMessage = message(for: error)
+        }
       }
     }
+  }
+
+  @MainActor
+  private func attemptRestore(url: URL, password: String) async -> String? {
+    statusMessage = nil
+    activeWork = .restoring
+    defer {
+      activeWork = nil
+      refreshUsage()
+      refreshOldAudio()
+    }
+    do {
+      try await model.restoreBackup(from: url, password: password)
+      statusMessage = "バックアップから復元しました。"
+      return nil
+    } catch {
+      return message(for: error)
+    }
+  }
+
+  @MainActor
+  private func presentRestorePassword() async {
+    while isImporterPresented {
+      try? await Task.sleep(for: .milliseconds(50))
+    }
+    try? await Task.sleep(for: .milliseconds(350))
+    guard pendingRestoreURL != nil else { return }
+    isRestorePasswordPresented = true
+  }
+
+  private func finishRestoreAccess() {
+    if let url = pendingRestoreURL, pendingRestoreAccessed {
+      url.stopAccessingSecurityScopedResource()
+    }
+    pendingRestoreURL = nil
+    pendingRestoreAccessed = false
   }
 
   private func refreshWeeklyPasswordState() {
@@ -594,12 +684,19 @@ struct SettingsBackupView: View {
     case .unset:
       weeklyPasswordConfigured = false
       weeklyPasswordUnreadable = false
+      weeklyPasswordNeedsReset = false
     case .available:
       weeklyPasswordConfigured = true
       weeklyPasswordUnreadable = false
+      weeklyPasswordNeedsReset = false
     case .unreadable:
       weeklyPasswordConfigured = false
       weeklyPasswordUnreadable = true
+      weeklyPasswordNeedsReset = false
+    case .missing:
+      weeklyPasswordConfigured = false
+      weeklyPasswordUnreadable = false
+      weeklyPasswordNeedsReset = true
     }
   }
 
@@ -645,7 +742,7 @@ struct SettingsBackupView: View {
     guard let url = temporaryBackupURL else { return }
     temporaryBackupURL = nil
     shareItems = []
-    try? FileManager.default.removeItem(at: url)
+    BackupSecureStorage.removeExportPackage(url)
   }
 
   private func message(for error: any Error) -> String {

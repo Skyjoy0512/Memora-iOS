@@ -375,6 +375,7 @@ struct BackupRestoreChecks {
 
   @MainActor static func encryptionChecks() async throws {
     let fm = FileManager.default
+    BackupSecureStorage.cleanupStale()
     let root = FixtureFiles.root.appendingPathComponent("encryption", isDirectory: true)
     let input = root.appendingPathComponent("input", isDirectory: true)
     let tamperRoot = root.appendingPathComponent("tamper", isDirectory: true)
@@ -426,8 +427,36 @@ struct BackupRestoreChecks {
       precondition(encryptedBytes.range(of: Data(secret.utf8)) == nil,
                    "plaintext leaked into encrypted package: \(secret)")
     }
-    precondition((try? fm.contentsOfDirectory(atPath: BackupSecureStorage.root.path))?.isEmpty ?? true,
-                 "pre-encryption plaintext package was not removed")
+    let leftover = (try? fm.contentsOfDirectory(atPath: BackupSecureStorage.root.path)) ?? []
+    precondition(leftover.isEmpty, "pre-encryption plaintext package was not removed: \(leftover)")
+
+    // Encrypted detection and the passwordRequired fallback both route to the
+    // password screen; an unreadable detection falls back to a restore attempt
+    // so a provider-backed encrypted package still reaches that screen.
+    let detectedKind = try await BackupPackage.accessKind(at: package)
+    precondition(detectedKind == .encrypted)
+    precondition(BackupRestoreFlow.action(for: detectedKind) == .requestPassword)
+    do {
+      _ = try BackupPackage.read(from: package)
+      preconditionFailure("Encrypted package opened without a password")
+    } catch {
+      precondition(BackupRestoreFlow.action(after: error) == .requestPassword,
+                   "passwordRequired must open the password screen")
+    }
+    let plainForKind = try BackupPackage.write(meetings: [meeting], spaces: [], tasks: [],
+      lifeLogEntries: [], people: [], aiHistory: [], into: input)
+    let plainKind = try await BackupPackage.accessKind(at: plainForKind)
+    precondition(plainKind == .plain)
+    precondition(BackupRestoreFlow.action(for: plainKind) == .restoreWithoutPassword)
+    let missingFolder = root.appendingPathComponent("missing-package", isDirectory: true)
+    do {
+      _ = try await BackupPackage.accessKind(at: missingFolder)
+      preconditionFailure("Missing package was classified")
+    } catch BackupPackage.BackupError.unreadable {
+      precondition(BackupRestoreFlow.action(after: BackupPackage.BackupError.unreadable) == .restoreWithoutPassword,
+                   "unreadable detection must still attempt restore/password flow")
+    }
+    precondition(BackupRestoreFlow.action(after: BackupPackage.BackupError.downloadUnavailable) == .fail)
 
     let manifest = try BackupPackage.read(from: package, password: password)
     precondition(manifest.meetings.first?.title == "SECRET_TITLE_123")
@@ -558,14 +587,99 @@ struct BackupRestoreChecks {
     try await rejected(try tampered("replaced", header: original.header, frames: replaced),
                        password: password, label: "other-file chunk replacement")
 
+    // NFC and NFD forms of the same password derive the same key and restore.
+    let composed = "がぎぐげごぱすわーど"
+    let decomposed = composed.decomposedStringWithCanonicalMapping
+    precondition(Array(composed.unicodeScalars) != Array(decomposed.unicodeScalars))
+    precondition(Array(BackupEncryption.normalizedPassword(decomposed).unicodeScalars) == Array(composed.unicodeScalars))
+    var unicodeMeeting = Meeting(id: UUID(), title: "NFC_TITLE", createdAt: .now, duration: 1,
+      source: .recording, status: .ready, summary: "", keyPoints: [], decisions: [],
+      openQuestions: [], transcript: [], spaceID: nil, audioURL: nil)
+    unicodeMeeting.notes = "NFC_NOTES"
+    let unicodePackage = try BackupPackage.write(meetings: [unicodeMeeting], spaces: [], tasks: [],
+      lifeLogEntries: [], people: [], aiHistory: [], password: composed, into: input)
+    var unicodeRestored = false
+    try await BackupRestoreTransaction.restore(from: unicodePackage, password: decomposed) { value, _ in
+      unicodeRestored = value.meetings.first?.title == "NFC_TITLE" && value.meetings.first?.notes == "NFC_NOTES"
+    }
+    precondition(unicodeRestored, "NFD password did not restore an NFC-password package")
+
+    // New passwords need eight characters, while restoring an older package
+    // with a short password keeps working.
+    precondition(!BackupEncryption.isAcceptableNewPassword("1234567"))
+    precondition(BackupEncryption.isAcceptableNewPassword("12345678"))
+    do {
+      _ = try BackupPackage.write(meetings: [unicodeMeeting], spaces: [], tasks: [], lifeLogEntries: [],
+        people: [], aiHistory: [], password: "short", into: input)
+      preconditionFailure("Short new password accepted")
+    } catch BackupPackage.BackupError.passwordTooShort {}
+    let plainForLegacy = try BackupPackage.write(meetings: [unicodeMeeting], spaces: [], tasks: [],
+      lifeLogEntries: [], people: [], aiHistory: [], into: input)
+    func encryptedFolder(_ name: String, password value: String) throws -> URL {
+      let folder = root.appendingPathComponent(name, isDirectory: true)
+      try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+      try BackupEncryption.encryptPackage(at: plainForLegacy,
+        to: folder.appendingPathComponent(BackupPackage.encryptedFileName), password: value)
+      return folder
+    }
+    let asciiLegacy = try encryptedFolder("legacy-ascii", password: "legacy-ascii-123")
+    var asciiRestored = false
+    try await BackupRestoreTransaction.restore(from: asciiLegacy, password: "legacy-ascii-123") { value, _ in
+      asciiRestored = value.meetings.first?.title == "NFC_TITLE"
+    }
+    precondition(asciiRestored, "pre-normalization ASCII-password backup did not restore")
+    let shortLegacy = try encryptedFolder("legacy-short", password: "abc")
+    var shortRestored = false
+    try await BackupRestoreTransaction.restore(from: shortLegacy, password: "abc") { value, _ in
+      shortRestored = value.meetings.first?.title == "NFC_TITLE"
+    }
+    precondition(shortRestored, "restore imposed a new-password length limit on an old package")
+    var oldPlainRestored = false
+    try await BackupRestoreTransaction.restore(from: plainForLegacy) { value in
+      oldPlainRestored = value.meetings.first?.title == "NFC_TITLE"
+    }
+    precondition(oldPlainRestored, "old unencrypted backup did not restore")
+
+    // Temporary work stays in one protected location; launch cleanup removes
+    // stale and legacy app folders but never an active shared export or
+    // unrelated temporary files.
     let session = try BackupSecureStorage.makeSession()
     let excluded = try session.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
     precondition(excluded == true, "temporary backup workspace must be excluded from backup")
     try Data("stale".utf8).write(to: session.appendingPathComponent("leftover"))
+    BackupSecureStorage.releaseSession(session)
+    let active = try BackupSecureStorage.makeRetainedSession()
+    let activePackage = active.appendingPathComponent("Memora-Backup-active", isDirectory: true)
+    try fm.createDirectory(at: activePackage, withIntermediateDirectories: true)
+    try Data("shared".utf8).write(to: activePackage.appendingPathComponent("manifest.json"))
+    let stale = BackupSecureStorage.root.appendingPathComponent("stale-session", isDirectory: true)
+    try fm.createDirectory(at: stale, withIntermediateDirectories: true)
+    try Data("stale".utf8).write(to: stale.appendingPathComponent("leftover"))
+    let legacy = fm.temporaryDirectory.appendingPathComponent("MemoraRestore-legacy-check", isDirectory: true)
+    try fm.createDirectory(at: legacy, withIntermediateDirectories: true)
+    let legacyWorkspace = fm.temporaryDirectory.appendingPathComponent("MemoraWorkspaceRestore-legacy-check", isDirectory: true)
+    try fm.createDirectory(at: legacyWorkspace, withIntermediateDirectories: true)
+    let unrelated = fm.temporaryDirectory.appendingPathComponent("UnrelatedTemp-\(UUID().uuidString)", isDirectory: true)
+    try fm.createDirectory(at: unrelated, withIntermediateDirectories: true)
+    try Data("keep".utf8).write(to: unrelated.appendingPathComponent("keep.txt"))
+    BackupSecureStorage.cleanupStale()
+    precondition(fm.fileExists(atPath: activePackage.appendingPathComponent("manifest.json").path),
+                 "active shared export was removed by launch cleanup")
+    precondition(fm.fileExists(atPath: unrelated.appendingPathComponent("keep.txt").path),
+                 "unrelated temporary file was removed by launch cleanup")
+    precondition(!fm.fileExists(atPath: stale.path),
+                 "stale temporary backup files must be removed on launch")
+    precondition(!fm.fileExists(atPath: legacy.path),
+                 "legacy restore temporary folder must be removed on launch")
+    precondition(!fm.fileExists(atPath: legacyWorkspace.path),
+                 "legacy workspace restore temporary folder must be removed on launch")
+    BackupSecureStorage.removeExportPackage(activePackage)
+    precondition(!fm.fileExists(atPath: active.path), "released export session was not removed")
     BackupSecureStorage.cleanupStale()
     precondition(!fm.fileExists(atPath: BackupSecureStorage.root.path),
-                 "stale temporary backup files must be removed on launch")
-    print("PASS: password-encrypted package roundtrip, hidden names/content, wrong password/corrupt/tamper/reorder/missing/truncation/replacement refusal, existing data unchanged, temporary workspace protection and cleanup")
+                 "temporary backup workspace must be removed when no session is active")
+    try? fm.removeItem(at: unrelated)
+    print("PASS: password-encrypted package roundtrip, hidden names/content, wrong password/corrupt/tamper/reorder/missing/truncation/replacement refusal, existing data unchanged, encrypted detection/password-required flow, NFC/NFD and legacy ASCII/short-password/plain restore, temporary workspace protection and active-safe cleanup")
   }
 
   static func checkSegmentOriginals(_ original: Meeting, into input: URL) throws {
