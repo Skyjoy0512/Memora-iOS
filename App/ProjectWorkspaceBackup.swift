@@ -35,33 +35,32 @@ enum ProjectWorkspaceBackup {
     try validate(sources, in: package, additionalNames: additionalNames)
     let names = Set(sources.flatMap(\.fileReferences) + additionalNames).sorted()
     try FileManager.default.createDirectory(at: ProjectSourceFiles.directory, withIntermediateDirectories: true)
-    let staging = FileManager.default.temporaryDirectory.appendingPathComponent("MemoraWorkspaceRestore-\(UUID())")
-    try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
-    defer { try? FileManager.default.removeItem(at: staging) }
-    // Check the copies as well: a file provider may have changed its package since read().
-    let stagedFolder = staging.appendingPathComponent(folderName)
-    try FileManager.default.createDirectory(at: stagedFolder, withIntermediateDirectories: true)
-    for name in names {
-      try Task.checkCancellation()
-      guard let source = BackupPackageFile.resolve(name, folder: folderName, in: package) else {
-        throw BackupPackage.BackupError.missingMedia([name])
-      }
-      try FileManager.default.copyItem(at: source, to: stagedFolder.appendingPathComponent(name))
-    }
-    try validate(sources, in: staging, additionalNames: additionalNames)
-    var installed: [String] = []
-    do {
+    return try BackupSecureStorage.withSession { staging in
+      // Check the copies as well: a file provider may have changed its package since read().
+      let stagedFolder = staging.appendingPathComponent(folderName)
+      try FileManager.default.createDirectory(at: stagedFolder, withIntermediateDirectories: true)
       for name in names {
         try Task.checkCancellation()
-        guard let target = ProjectSourceFiles.resolve(name) else { throw BackupPackage.BackupError.unsafeReference(name) }
-        guard !FileManager.default.fileExists(atPath: target.path) else { throw BackupPackage.BackupError.mediaConflict(name) }
-        try FileManager.default.moveItem(at: stagedFolder.appendingPathComponent(name), to: target)
-        installed.append(name)
+        guard let source = BackupPackageFile.resolve(name, folder: folderName, in: package) else {
+          throw BackupPackage.BackupError.missingMedia([name])
+        }
+        try FileManager.default.copyItem(at: source, to: stagedFolder.appendingPathComponent(name))
       }
-      return installed
-    } catch {
-      remove(installed)
-      throw error
+      try validate(sources, in: staging, additionalNames: additionalNames)
+      var installed: [String] = []
+      do {
+        for name in names {
+          try Task.checkCancellation()
+          guard let target = ProjectSourceFiles.resolve(name) else { throw BackupPackage.BackupError.unsafeReference(name) }
+          guard !FileManager.default.fileExists(atPath: target.path) else { throw BackupPackage.BackupError.mediaConflict(name) }
+          try FileManager.default.moveItem(at: stagedFolder.appendingPathComponent(name), to: target)
+          installed.append(name)
+        }
+        return installed
+      } catch {
+        remove(installed)
+        throw error
+      }
     }
   }
 

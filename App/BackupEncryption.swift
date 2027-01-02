@@ -10,6 +10,7 @@ import Security
 enum BackupEncryption {
   static let currentVersion: UInt16 = 1
   static let iterations: UInt32 = 600_000
+  static let minimumNewPasswordLength = 8
   static let saltBytes = 32
   static let keyBytes = 32
   static let chunkBytes = 1_048_576
@@ -74,8 +75,18 @@ enum BackupEncryption {
     return values.isRegularFile == true && values.isSymbolicLink != true
   }
 
+  static func normalizedPassword(_ password: String) -> String {
+    password.precomposedStringWithCanonicalMapping
+  }
+
+  static func isAcceptableNewPassword(_ password: String) -> Bool {
+    let normalized = normalizedPassword(password)
+    return !normalized.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+      && normalized.count >= minimumNewPasswordLength
+  }
+
   static func encryptPackage(at plaintextPackage: URL, to output: URL, password: String) throws {
-    guard !password.isEmpty else { throw BackupPackage.BackupError.emptyPassword }
+    guard !normalizedPassword(password).isEmpty else { throw BackupPackage.BackupError.emptyPassword }
     try Task.checkCancellation()
     let manager = FileManager.default
     let root = plaintextPackage.standardizedFileURL
@@ -140,7 +151,7 @@ enum BackupEncryption {
   }
 
   static func decryptPackage(at encryptedPackage: URL, to plaintextPackage: URL, password: String) throws {
-    guard !password.isEmpty else { throw BackupPackage.BackupError.passwordRequired }
+    guard !normalizedPassword(password).isEmpty else { throw BackupPackage.BackupError.passwordRequired }
     try Task.checkCancellation()
     let file = encryptedPackage.appendingPathComponent(BackupPackage.encryptedFileName)
     guard let values = try? file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]),
@@ -230,7 +241,7 @@ enum BackupEncryption {
   }
 
   private static func deriveKey(password: String, salt: Data, iterations: UInt32) throws -> SymmetricKey {
-    let passwordData = Data(password.utf8)
+    let passwordData = Data(normalizedPassword(password).utf8)
     guard !passwordData.isEmpty, salt.count == saltBytes else {
       throw BackupPackage.BackupError.incorrectPasswordOrCorrupt
     }
