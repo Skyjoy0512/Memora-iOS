@@ -284,6 +284,25 @@ struct ShareInboxChecks {
     let inspected = try await vanishQueue.inspect()
     precondition(inspected.requests == [keep] && inspected.invalidIDs.isEmpty,
                  "vanished folder during inspection failed the queue: requests=\(inspected.requests.map(\.id)) invalid=\(inspected.invalidIDs) expected=\(keep.id)")
+
+    // A manifest that remains but points at a missing staged file is broken,
+    // not silently skipped, so the UI can show it as unreadable.
+    let missingRoot = FileManager.default.temporaryDirectory.appendingPathComponent("share-missing-file-" + UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: missingRoot) }
+    let missingQueue = ShareInboxQueue(root: missingRoot)
+    try await missingQueue.updateProjects([project])
+    let missingID = UUID(), missingDraft = try await missingQueue.draft(missingID)
+    let original = missingRoot.appendingPathComponent("original.txt")
+    try Data("共有ファイル".utf8).write(to: original)
+    let stagedName = try ShareInboxQueue.stageFile(original, in: missingDraft)
+    let missingRequest = ShareInboxRequest(id: missingID, projectID: project.id,
+      items: [ShareInboxItem(kind: .file, title: "原本.txt", value: stagedName)])
+    try await missingQueue.publish(missingRequest)
+    let publishedFile = missingRoot.appendingPathComponent(missingID.uuidString).appendingPathComponent(stagedName)
+    try FileManager.default.removeItem(at: publishedFile)
+    let missingInspection = try await missingQueue.inspect()
+    precondition(missingInspection.requests.isEmpty && missingInspection.invalidIDs == [missingID],
+                 "missing inner file must be reported as unreadable, not skipped")
   }
 
 }

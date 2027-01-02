@@ -156,7 +156,10 @@ actor ShareInboxQueue {
         try validate(request, folder: folder)
         values.append(request)
       } catch {
-        if Self.isMissingFileError(error) { continue }
+        // Only a folder that disappeared after listing is skipped. A manifest
+        // whose referenced file is missing is a broken share and must be shown
+        // as unreadable so the person can discard or re-share it.
+        if !FileManager.default.fileExists(atPath: folder.path) { continue }
         invalidIDs.append(id)
       }
       guard values.count + invalidIDs.count <= 20 else { throw Failure.full }
