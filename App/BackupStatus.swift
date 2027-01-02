@@ -120,6 +120,12 @@ enum WeeklyBackupService {
       return false
     } catch {
       if Task.isCancelled { return false }
+      if let locked = BackupLockFailure.userMessage(
+        for: error, protectedDataAvailable: ProtectedDataGate.isAvailable) {
+        recordLockFailure(locked)
+        scheduleNext()
+        return false
+      }
       recordFailure(describe(error))
       scheduleNext()
       return false
@@ -207,6 +213,14 @@ enum WeeklyBackupService {
     let defaults = UserDefaults.standard
     defaults.set(message, forKey: BackupPreferences.lastAutoExportErrorKey)
     defaults.set(now.timeIntervalSince1970, forKey: BackupPreferences.lastAutoExportFailureAtKey)
+  }
+
+  /// A lock interruption keeps the guidance visible but does not start the
+  /// one-hour failure backoff, so opening the app again retries immediately.
+  private static func recordLockFailure(_ message: String) {
+    let defaults = UserDefaults.standard
+    defaults.set(message, forKey: BackupPreferences.lastAutoExportErrorKey)
+    defaults.removeObject(forKey: BackupPreferences.lastAutoExportFailureAtKey)
   }
 
   private static func describe(_ error: any Error) -> String {

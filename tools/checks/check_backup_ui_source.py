@@ -25,4 +25,14 @@ assert 'MemoraWorkspaceRestore-' not in workspace
 assert 'BackupSecureStorage.withSession' in workspace
 secure = Path('App/BackupSecureStorage.swift').read_text()
 assert 'cleanupStale' in secure and 'MemoraRestore-' in secure and 'MemoraWorkspaceRestore-' in secure
-print('Backup UI/flow source checks: PASS (security scope before detection, sheet dismissal sequencing, inline password retry, min length, legacy copy, protected temp locations)')
+idle = Path('App/BackupIdleTimer.swift').read_text()
+assert 'UIApplication.shared.isIdleTimerDisabled' in idle
+assert 'defer' in idle and 'previousValue' in idle
+assert view.count('BackupIdleTimer.run') == 4
+assert 'let kind = try await BackupIdleTimer.run' in view
+assert 'try await model.restoreBackup(from: url, password: password)' in view
+assert 'BackupLockFailure.userMessage' in view
+assert 'presentRestorePassword' not in password and 'BackupIdleTimer' not in password
+lock = Path('App/BackupLockFailure.swift').read_text()
+assert '画面がロックされたため止まりました。ロックを解除して、もう一度お試しください。' in lock
+print('Backup UI/flow source checks: PASS (security scope before detection, sheet dismissal sequencing, inline password retry, min length, legacy copy, protected temp locations, idle timer scoped to processing, lock guidance)')

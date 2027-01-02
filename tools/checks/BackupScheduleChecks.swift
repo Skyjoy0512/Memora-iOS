@@ -141,6 +141,23 @@ import Foundation
     })
     precondition(existingBackups.isSubset(of: remainingBackups),
                  "cancelled copy removed an existing completed backup")
-    print("BackupScheduleChecks: PASS; zero-record Home reminder hidden, empty-store guard, password marker resolution, weekly/failure backoff policy, LocalStore-recorded prune keeps three newest while preserving unrecorded backups, unreadable ledger deletes nothing, cancellable copy cleans own partials")
+
+    // A copy failure (for example a lock interruption mid-copy) leaves no
+    // unfinished folder and keeps existing backups untouched.
+    let brokenPackage = root.appendingPathComponent("broken-package", isDirectory: true)
+    try FileManager.default.createDirectory(at: brokenPackage, withIntermediateDirectories: true)
+    try FileManager.default.createSymbolicLink(
+      at: brokenPackage.appendingPathComponent("link"),
+      withDestinationURL: root)
+    let beforeFailure = Set(try FileManager.default.contentsOfDirectory(atPath: folder.path))
+    do {
+      _ = try WeeklyBackupFiles.copyAndPrune(
+        package: brokenPackage, folder: folder, name: "Memora-Backup-20270102-000000")
+      preconditionFailure("copy of a symlink package must fail")
+    } catch {}
+    let afterFailure = Set(try FileManager.default.contentsOfDirectory(atPath: folder.path))
+    precondition(afterFailure == beforeFailure,
+                 "failed copy left a partial folder or changed existing backups")
+    print("BackupScheduleChecks: PASS; zero-record Home reminder hidden, empty-store guard, password marker resolution, weekly/failure backoff policy, LocalStore-recorded prune keeps three newest while preserving unrecorded backups, unreadable ledger deletes nothing, cancellable/failed copy cleans own partials")
 }
 }

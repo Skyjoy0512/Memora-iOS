@@ -89,6 +89,12 @@ final class SpeechInputService {
     isStarting = true
     defer { if runID == run { isStarting = false } }
     errorMessage = nil
+    #if DEBUG
+    if DebugUIPreview.isRequested("speech-unavailable") {
+      errorMessage = SpeechInputPolicy.unavailableMessage
+      return
+    }
+    #endif
 
     // On-device recognition is required before asking for permissions or
     // touching the microphone, so unsupported devices never start a request.

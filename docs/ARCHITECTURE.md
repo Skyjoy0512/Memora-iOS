@@ -55,8 +55,23 @@ in `docs/QUALITY_TESTING.md`.
   export, prune or advance the weekly timestamp. Weekly copies are written under
   `Memora-Backup-.partial-`, renamed into place only when complete, never counted
   among the newest three and only this app's own partial names are cleaned.
+  Created package names are recorded in LocalStore (`WeeklyBackupLedger`), which
+  is excluded from device backups; pruning keeps the newest three recorded names
+  and never deletes an unrecorded name, an older pre-update backup or another
+  iPhone's backup. If the ledger is unreadable, nothing is deleted, and Settings
+  says 「以前のバックアップや別のiPhoneのバックアップは、自動では消しません」.
   Background expiration cancels the active export and calls `setTaskCompleted`
-  once. Encrypted-package detection runs only after acquiring the security-scoped
+  once. Manual export (including the protected-store recovery export) and restore
+  work set `UIApplication.shared.isIdleTimerDisabled` only while the actual
+  package or restore processing runs, restore the previous value on success,
+  failure or cancellation, and do not hold it during password entry. If the
+  person locks the iPhone and processing fails, the UI shows
+  「画面がロックされたため止まりました。ロックを解除して、もう一度お試しください。」
+  and existing records or backups are left unchanged; unfinished copies are
+  removed. A weekly backup that fails because of a lock does not enter the
+  one-hour failure backoff and is retried the next time the app is opened.
+  A restore that succeeds from the password sheet reports success only
+  after that sheet finishes dismissing. Encrypted-package detection runs only after acquiring the security-scoped
   resource (released in pairs), coordinates iCloud reads and reports an
   undownloaded package separately from corruption; a `passwordRequired` result
   reopens the password sheet for the same folder and wrong passwords can be
@@ -157,8 +172,10 @@ in `docs/QUALITY_TESTING.md`.
   `completeUnlessOpen` and promotes only the published folder/file to complete;
   publishing does not re-protect the whole inbox root or touch other `.partial-`
   drafts. A post-publish protection failure keeps the shared request and marks
-  it for retry on the next launch, and concurrent deletion during inspection is
-  skipped instead of failing the queue. Attachment and inbox reads wait on
+  it for retry on the next launch, and concurrent deletion of a whole request
+  folder during inspection is skipped instead of failing the queue. A request
+  whose manifest remains but whose referenced file is missing is reported as
+  unreadable rather than silently skipped. Attachment and inbox reads wait on
   `ProtectedDataGate` and re-check restoring, writable, workspace and
   cancellation state afterward, with single-flight guards preventing duplicate
   imports while waiting rather than treating locked files as missing.

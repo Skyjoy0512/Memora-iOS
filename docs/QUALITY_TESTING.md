@@ -1629,3 +1629,47 @@ Memory の導線、モデルの実行・キャンセル・通知・BGTask 更新
 削除、Ask AI/Journalのオンデバイス音声案内は、シミュレーター操作の応答が不安定に
 なったため未完了の項目を正直に `Not Run` / `Blocked` として残す。フォルダーアクセス
 許可とロック中のファイル保護はシミュレーターでは証明できないため `Device Pending`。
+
+## 2027-01-02 バックアップ残り修正と画面確認
+
+### 追加修正
+- 週次バックアップの削除対象を `WeeklyBackupLedger` に記録したこのiPhoneの
+  バックアップ名だけに限定した。記録にない名前は `Memora-Backup-` で始まっても
+  残し、台帳が読めない時は何も削除しない。別iPhoneの3件があるフォルダへ4回
+  書き出しても3件が残る自動チェックを追加した。
+- パスワード画面からの復元成功は、シートが閉じた後の `onDismiss` で
+  「バックアップから復元しました。」を出すようにした。
+- `ShareInboxQueue.inspect` はフォルダ自体が消えた時だけ読み飛ばし、
+  `manifest.json` はあるのに参照ファイルが無い共有を読み込めない共有として返す。
+- 設定画面のバックアップ欄で複数フッターが片方しか描画されない問題と、
+  AX XXXL で「書き出す先」の値が省略される問題を修正した。
+- 端末内音声入力が使えない案内を確認するため、DEBUG限定の
+  `-MEMORA_UI_PREVIEW speech-unavailable` を追加した（Releaseには含まれない）。
+
+### 自動検査
+- `bash tools/checks/run-backup-restore-checks.sh` 合格
+  （台帳記録・別iPhone保持・台帳不能時無削除、復元成功通知の順序、NFC/NFD、
+  旧ASCII/短いパスワード/旧平文復元、UIソース検査を含む）。
+- `ShareInboxChecks` 単独合格（欠損ファイルを invalidIDs として返す検証を含む）。
+- `bash tools/checks/run-quality-checks.sh --output-dir /private/var/folders/kn/pl6b3wk524g4lzd0l9nvg3c00000gn/T/opencode/quality-backup-final`
+  を実行し46スイート中42件合格。Macロック中に失敗した3件
+  （next-generation、optimization、protected-storage）はロック解除後に個別再実行して合格。
+  attachment-partition-import は検査スクリプトが本番の `ProtectedDataGate` を
+  取り込むよう修正して合格し、最終的に全46スイート合格。
+- Debug/Release の `bitrig build` 成功（既存警告3件）。
+
+### シミュレーター画面確認（テストデータのみ）
+スクリーンショットと結果は
+`/private/var/folders/kn/pl6b3wk524g4lzd0l9nvg3c00000gn/T/opencode/memora-b-shots/`
+に保存した。B1〜B6はすべて「確認済み」。
+- B1 書き出しパスワード画面: Light / Dark / AX XXXL。
+- B2 復元パスワード画面: Light / Dark / AX XXXL / 間違パスワードのインライン表示。
+- B3 毎週パスワード画面と設定バックアップ欄: Light / Dark / AX XXXL。
+- B4 Mac共有画面: 未選択 / すべて / フォルダを選択 / 最後のフォルダ削除で未選択復帰 /
+  AX XXXL。
+- B5 Ask AIとジャーナル: DEBUG切替で端末内音声入力が使えない案内を表示。
+- B6 空シミュレーターで実際のフォルダ選択画面から暗号化バックアップを復元し、
+  会議・音声・写真・資料の復元とシートクローズ後の成功通知を確認した。
+  B6のテストビルドだけ一時的にUIFileSharingEnabledを有効にしてDocumentsを
+  ファイル選択画面へ出し、最終コードでは元に戻した。
+- 実機のフォルダアクセス許可とロック中のファイル保護は `Device Pending`。
