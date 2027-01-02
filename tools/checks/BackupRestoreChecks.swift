@@ -369,7 +369,203 @@ struct BackupRestoreChecks {
     let restoredAudio = try Data(contentsOf: MediaFiles.directory.appendingPathComponent("audio.m4a"))
     precondition(restoredAudio == audio)
     try checkSegmentOriginals(meeting, into: input)
-    print("BackupRestoreChecks: passed (production package/restore + real SQLite, new metadata/files roundtrip, protected destination gate, legacy restore, duplicate documents, recipient limits, truncated/missing/oversize, traversal/symlinks, DB rollback, cancellation/gate, conflict preserves bytes, reopen; isolated fixtures only)")
+    try await encryptionChecks()
+    print("BackupRestoreChecks: passed (production package/restore + real SQLite, new metadata/files roundtrip, protected destination gate, legacy restore, duplicate documents, recipient limits, truncated/missing/oversize, traversal/symlinks, DB rollback, cancellation/gate, conflict preserves bytes, reopen, encrypted password/chunk/tamper/cleanup checks; isolated fixtures only)")
+  }
+
+  @MainActor static func encryptionChecks() async throws {
+    let fm = FileManager.default
+    let root = FixtureFiles.root.appendingPathComponent("encryption", isDirectory: true)
+    let input = root.appendingPathComponent("input", isDirectory: true)
+    let tamperRoot = root.appendingPathComponent("tamper", isDirectory: true)
+    try fm.createDirectory(at: input, withIntermediateDirectories: true)
+    try fm.createDirectory(at: tamperRoot, withIntermediateDirectories: true)
+    for folder in [MediaFiles.directory, MediaFiles.photosDirectory, ProjectSourceFiles.directory] {
+      try? fm.removeItem(at: folder)
+      try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+    }
+    defer {
+      try? fm.removeItem(at: root)
+      BackupSecureStorage.cleanupStale()
+    }
+    let audioBytes = Data(repeating: 0x5A, count: 2_500_000)
+    let photoBytes = Data("SECRET_PHOTO_BYTES".utf8)
+    let workspaceBytes = Data("SECRET_WORKSPACE_BODY".utf8)
+    let audioName = "secret-audio.m4a"
+    let photoName = "secret-photo.jpg"
+    let workspaceName = "secret-source.txt"
+    try audioBytes.write(to: MediaFiles.directory.appendingPathComponent(audioName))
+    try photoBytes.write(to: MediaFiles.photosDirectory.appendingPathComponent(photoName))
+    try workspaceBytes.write(to: ProjectSourceFiles.directory.appendingPathComponent(workspaceName))
+    var meeting = Meeting(id: UUID(), title: "SECRET_TITLE_123", createdAt: .now, duration: 1,
+      source: .recording, status: .ready, summary: "SECRET_SUMMARY_456", keyPoints: [],
+      decisions: [], openQuestions: [], transcript: [], spaceID: nil,
+      audioURL: MediaFiles.resolve(audioName))
+    meeting.photoFileNames = [photoName]
+    meeting.notes = "SECRET_NOTES_789"
+    let source = ProjectSource(projectID: nil, kind: .pdf, title: "SECRET_SOURCE_TITLE",
+      extractedTextReference: workspaceName)
+    let person = Person(id: UUID(), name: "SECRET_PERSON_NAME", note: "SECRET_PERSON_NOTE",
+      contactIdentifier: nil)
+    var document = MemoraDocument(title: "SECRET_DOC_TITLE", kind: .document)
+    document.markdown = "SECRET_DOC_BODY"
+    let password = "correct horse battery staple"
+    let package = try BackupPackage.write(meetings: [meeting], spaces: [], tasks: [],
+      lifeLogEntries: [], people: [person], aiHistory: [], documents: [document],
+      projectSources: [source], password: password, into: input)
+    let packageFiles = try fm.contentsOfDirectory(atPath: package.path)
+    precondition(packageFiles == [BackupPackage.encryptedFileName],
+                 "encrypted package must expose only its fixed container file")
+    let encryptedFile = package.appendingPathComponent(BackupPackage.encryptedFileName)
+    let encryptedBytes = try Data(contentsOf: encryptedFile)
+    for secret in ["SECRET_TITLE_123", "SECRET_SUMMARY_456", "SECRET_NOTES_789",
+                   "SECRET_SOURCE_TITLE", "SECRET_DOC_TITLE", "SECRET_DOC_BODY",
+                   "SECRET_PERSON_NAME", "SECRET_PERSON_NOTE", "SECRET_WORKSPACE_BODY",
+                   "SECRET_PHOTO_BYTES", audioName, photoName, workspaceName,
+                   "manifest.json", "knowledge.json"] {
+      precondition(encryptedBytes.range(of: Data(secret.utf8)) == nil,
+                   "plaintext leaked into encrypted package: \(secret)")
+    }
+    precondition((try? fm.contentsOfDirectory(atPath: BackupSecureStorage.root.path))?.isEmpty ?? true,
+                 "pre-encryption plaintext package was not removed")
+
+    let manifest = try BackupPackage.read(from: package, password: password)
+    precondition(manifest.meetings.first?.title == "SECRET_TITLE_123")
+    precondition(manifest.projectSources?.first?.title == "SECRET_SOURCE_TITLE")
+    precondition(manifest.documents?.first?.title == "SECRET_DOC_TITLE")
+    precondition(manifest.people.first?.name == "SECRET_PERSON_NAME")
+    do {
+      _ = try BackupPackage.read(from: package)
+      preconditionFailure("Encrypted package opened without a password")
+    } catch BackupPackage.BackupError.passwordRequired {}
+    do {
+      _ = try BackupPackage.read(from: package, password: "wrong password")
+      preconditionFailure("Wrong password opened an encrypted package")
+    } catch BackupPackage.BackupError.incorrectPasswordOrCorrupt {}
+
+    for folder in [MediaFiles.directory, MediaFiles.photosDirectory, ProjectSourceFiles.directory] {
+      try? fm.removeItem(at: folder)
+      try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+    }
+    var restoredManifest: BackupPackage.Manifest?
+    try await BackupRestoreTransaction.restore(from: package, password: password) { value, _ in
+      restoredManifest = value
+    }
+    precondition(restoredManifest?.meetings.first?.title == "SECRET_TITLE_123")
+    let restoredAudioBytes = try Data(contentsOf: MediaFiles.directory.appendingPathComponent(audioName))
+    let restoredPhotoBytes = try Data(contentsOf: MediaFiles.photosDirectory.appendingPathComponent(photoName))
+    let restoredWorkspaceBytes = try Data(contentsOf: ProjectSourceFiles.directory.appendingPathComponent(workspaceName))
+    precondition(restoredAudioBytes == audioBytes)
+    precondition(restoredPhotoBytes == photoBytes)
+    precondition(restoredWorkspaceBytes == workspaceBytes)
+    precondition((try? fm.contentsOfDirectory(atPath: BackupSecureStorage.root.path))?.isEmpty ?? true,
+                 "decrypted temporary package was not removed")
+
+    // Existing data must stay untouched for every rejected encrypted restore.
+    try Data("KEEP_AUDIO".utf8).write(to: MediaFiles.directory.appendingPathComponent(audioName))
+    try Data("KEEP_PHOTO".utf8).write(to: MediaFiles.photosDirectory.appendingPathComponent(photoName))
+    try Data("KEEP_WORKSPACE".utf8).write(to: ProjectSourceFiles.directory.appendingPathComponent(workspaceName))
+    func snapshot() throws -> [String: Data] {
+      var values: [String: Data] = [:]
+      for (label, folder) in [("audio", MediaFiles.directory), ("photo", MediaFiles.photosDirectory),
+                              ("workspace", ProjectSourceFiles.directory)] {
+        for name in try fm.contentsOfDirectory(atPath: folder.path).sorted() {
+          values["\(label)/\(name)"] = try Data(contentsOf: folder.appendingPathComponent(name))
+        }
+      }
+      return values
+    }
+    let before = try snapshot()
+    func rejected(_ candidate: URL, password candidatePassword: String, label: String) async throws {
+      var committed = false
+      do {
+        try await BackupRestoreTransaction.restore(from: candidate, password: candidatePassword) { _, _ in
+          committed = true
+        }
+        preconditionFailure("\(label) restore succeeded")
+      } catch is CancellationError {
+        preconditionFailure("\(label) restore cancelled unexpectedly")
+      } catch {
+        precondition(!committed, "\(label) restore committed before failing")
+        let after = try snapshot()
+        precondition(after == before, "\(label) changed existing files")
+        precondition((try? fm.contentsOfDirectory(atPath: BackupSecureStorage.root.path))?.isEmpty ?? true,
+                     "\(label) left decrypted temporary files")
+      }
+    }
+    try await rejected(package, password: "wrong password", label: "wrong password")
+    try await rejected(package, password: "", label: "missing password")
+
+    func frames(of file: URL) throws -> (header: Data, frames: [Data]) {
+      let data = try Data(contentsOf: file)
+      let headerSize = 46
+      guard data.count >= headerSize else { throw BackupPackage.BackupError.unreadable }
+      let header = data.subdata(in: 0..<headerSize)
+      var offset = headerSize
+      var frames: [Data] = []
+      while offset < data.count {
+        guard offset + 16 <= data.count else { throw BackupPackage.BackupError.unreadable }
+        let length = Int(data[offset + 12]) << 24 | Int(data[offset + 13]) << 16
+          | Int(data[offset + 14]) << 8 | Int(data[offset + 15])
+        let end = offset + 16 + length
+        guard length >= 16, end <= data.count else { throw BackupPackage.BackupError.unreadable }
+        frames.append(data.subdata(in: offset..<end))
+        offset = end
+      }
+      return (header, frames)
+    }
+    func tampered(_ name: String, header: Data, frames: [Data]) throws -> URL {
+      let folder = tamperRoot.appendingPathComponent(name, isDirectory: true)
+      try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+      var bytes = header
+      for frame in frames { bytes.append(frame) }
+      let file = folder.appendingPathComponent(BackupPackage.encryptedFileName)
+      try bytes.write(to: file, options: .atomic)
+      return folder
+    }
+    let original = try frames(of: encryptedFile)
+    precondition(original.frames.count >= 4, "large audio must split into multiple chunks")
+    var flipped = encryptedBytes
+    flipped[flipped.count - 1] ^= 0x01
+    let flipFolder = tamperRoot.appendingPathComponent("flip", isDirectory: true)
+    try fm.createDirectory(at: flipFolder, withIntermediateDirectories: true)
+    try flipped.write(to: flipFolder.appendingPathComponent(BackupPackage.encryptedFileName))
+    try await rejected(flipFolder, password: password, label: "one-byte tamper")
+
+    var swapped = original.frames
+    swapped.swapAt(0, 1)
+    try await rejected(try tampered("swap", header: original.header, frames: swapped),
+                       password: password, label: "chunk reorder")
+    var missing = original.frames
+    missing.remove(at: 2)
+    try await rejected(try tampered("missing", header: original.header, frames: missing),
+                       password: password, label: "missing chunk")
+    try await rejected(try tampered("truncated", header: original.header, frames: Array(original.frames.dropLast())),
+                       password: password, label: "truncated tail")
+    var cut = original.frames
+    let last = cut.removeLast()
+    cut.append(last.dropLast(5))
+    try await rejected(try tampered("cut", header: original.header, frames: cut),
+                       password: password, label: "cut final frame")
+
+    // A chunk taken from a different encrypted package (different random salt)
+    // cannot be substituted even with the same password.
+    let otherPackage = try BackupPackage.write(meetings: [], spaces: [], tasks: [], lifeLogEntries: [],
+      people: [], aiHistory: [], password: password, into: input)
+    let other = try frames(of: otherPackage.appendingPathComponent(BackupPackage.encryptedFileName))
+    var replaced = original.frames
+    replaced[0] = other.frames[0]
+    try await rejected(try tampered("replaced", header: original.header, frames: replaced),
+                       password: password, label: "other-file chunk replacement")
+
+    let session = try BackupSecureStorage.makeSession()
+    let excluded = try session.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
+    precondition(excluded == true, "temporary backup workspace must be excluded from backup")
+    try Data("stale".utf8).write(to: session.appendingPathComponent("leftover"))
+    BackupSecureStorage.cleanupStale()
+    precondition(!fm.fileExists(atPath: BackupSecureStorage.root.path),
+                 "stale temporary backup files must be removed on launch")
+    print("PASS: password-encrypted package roundtrip, hidden names/content, wrong password/corrupt/tamper/reorder/missing/truncation/replacement refusal, existing data unchanged, temporary workspace protection and cleanup")
   }
 
   static func checkSegmentOriginals(_ original: Meeting, into input: URL) throws {

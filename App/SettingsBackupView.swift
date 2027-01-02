@@ -16,6 +16,13 @@ struct SettingsBackupView: View {
   @State private var isWeeklyFolderPickerPresented = false
   @State private var isWeeklyExporting = false
   @State private var isBulkDeletePresented = false
+  @State private var isExportOptionsPresented = false
+  @State private var exportRecoveryRequested = false
+  @State private var pendingRestoreURL: URL?
+  @State private var isRestorePasswordPresented = false
+  @State private var isWeeklyPasswordPresented = false
+  @State private var weeklyPasswordConfigured = false
+  @State private var weeklyPasswordUnreadable = false
   @State private var breakdown = StorageUsage.Breakdown(audio: 0, photos: 0, other: 0)
   @AppStorage(BackupPreferences.lastExportedAtKey) private var lastExportedAt = 0.0
   @AppStorage(BackupPreferences.weeklyEnabledKey) private var weeklyEnabled = false
@@ -142,6 +149,17 @@ struct SettingsBackupView: View {
         }
         .buttonStyle(MemoraRowButtonStyle())
         .disabled(isWorking || isWeeklyExporting || model.isStoreProtected)
+
+        Button {
+          isWeeklyPasswordPresented = true
+        } label: {
+          SettingsValue(title: "自動バックアップのパスワード",
+            value: weeklyPasswordUnreadable ? "確認できません"
+              : (weeklyPasswordConfigured ? "設定済み" : "暗号化されていません"),
+            icon: .lock)
+        }
+        .buttonStyle(MemoraRowButtonStyle())
+        .disabled(isWorking || isWeeklyExporting || model.isStoreProtected)
       } header: {
         MemoraFormHeader {
           Text("バックアップ")
@@ -150,6 +168,13 @@ struct SettingsBackupView: View {
         MemoraFormFooter {
         if !lastAutoExportError.isEmpty {
           Text("前回の自動バックアップ: \(lastAutoExportError)")
+        }
+        if weeklyPasswordUnreadable {
+          Text("パスワードを読み取れませんでした。暗号化されていないバックアップには切り替えません。ロックを解除してから、もう一度お試しください。")
+        } else if weeklyPasswordConfigured {
+          Text("自動バックアップはパスワードで暗号化されます。パスワードを変えても、以前のバックアップには変更前のパスワードが必要です。")
+        } else {
+          Text("自動バックアップは暗号化されていません。パスワードを設定すると暗号化して書き出します。設定するには上の行を押してください。")
         }
 
         }
@@ -297,6 +322,7 @@ struct SettingsBackupView: View {
     .onAppear {
       refreshUsage()
       refreshOldAudio()
+      refreshWeeklyPasswordState()
       #if DEBUG
       restoreDebugFixtureIfRequested()
       #endif
@@ -336,6 +362,21 @@ struct SettingsBackupView: View {
     }
     .fileImporter(isPresented: $isWeeklyFolderPickerPresented, allowedContentTypes: [.folder]) { result in
       chooseWeeklyFolder(result)
+    }
+    .sheet(isPresented: $isExportOptionsPresented) {
+      BackupExportOptionsView(isRecovery: exportRecoveryRequested) { password in
+        performExport(recoveringArchive: exportRecoveryRequested, password: password)
+      }
+    }
+    .sheet(isPresented: $isRestorePasswordPresented, onDismiss: { pendingRestoreURL = nil }) {
+      if let url = pendingRestoreURL {
+        BackupRestorePasswordView { password in
+          performRestore(url: url, password: password)
+        }
+      }
+    }
+    .sheet(isPresented: $isWeeklyPasswordPresented, onDismiss: refreshWeeklyPasswordState) {
+      WeeklyBackupPasswordView { refreshWeeklyPasswordState() }
     }
     .sheet(isPresented: $isSharing, onDismiss: cleanUpTemporaryBackup) {
       ActivityView(items: shareItems, onComplete: { completed in
@@ -468,6 +509,12 @@ struct SettingsBackupView: View {
 
   private func export(recoveringArchive: Bool = false) {
     guard !isWorking else { return }
+    exportRecoveryRequested = recoveringArchive
+    isExportOptionsPresented = true
+  }
+
+  private func performExport(recoveringArchive: Bool, password: String?) {
+    guard !isWorking else { return }
     statusMessage = nil
     activeWork = .exporting
     Task {
@@ -475,9 +522,9 @@ struct SettingsBackupView: View {
       do {
         let url: URL
         if recoveringArchive {
-          url = try await model.makeArchiveRecoveryPackage()
+          url = try await model.makeArchiveRecoveryPackage(password: password)
         } else {
-          url = try await model.makeBackupPackage()
+          url = try await model.makeBackupPackage(password: password)
         }
         shareRecordsBackup = !recoveringArchive
         temporaryBackupURL = url
@@ -513,7 +560,16 @@ struct SettingsBackupView: View {
       return
     }
     guard !isWorking else { return }
+    if BackupPackage.isEncrypted(url) {
+      pendingRestoreURL = url
+      isRestorePasswordPresented = true
+      return
+    }
+    performRestore(url: url, password: nil)
+  }
 
+  private func performRestore(url: URL, password: String?) {
+    guard !isWorking else { return }
     statusMessage = nil
     activeWork = .restoring
     let accessed = url.startAccessingSecurityScopedResource()
@@ -525,11 +581,25 @@ struct SettingsBackupView: View {
         refreshOldAudio()
       }
       do {
-        try await model.restoreBackup(from: url)
+        try await model.restoreBackup(from: url, password: password)
         statusMessage = "バックアップから復元しました。"
       } catch {
         errorMessage = message(for: error)
       }
+    }
+  }
+
+  private func refreshWeeklyPasswordState() {
+    switch WeeklyBackupService.passwordState() {
+    case .unset:
+      weeklyPasswordConfigured = false
+      weeklyPasswordUnreadable = false
+    case .available:
+      weeklyPasswordConfigured = true
+      weeklyPasswordUnreadable = false
+    case .unreadable:
+      weeklyPasswordConfigured = false
+      weeklyPasswordUnreadable = true
     }
   }
 

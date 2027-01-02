@@ -35,10 +35,22 @@ in `docs/QUALITY_TESTING.md`.
   fields, health data and Keychain/API credentials stay out of sync payloads as
   listed in `docs/SYNC_CONTRACT.md`.
 - Backups carry records and `knowledge.json`; extraction jobs are not restored.
-  External permissions never resume from a package. Team share packages remain
-  read-only snapshots on the receiver. Restoring an older full-collection
-  backup still works because `RecordStore` expands the restored arrays into the
-  per-record archives and ledger in one transaction; backup package format is
+  External permissions never resume from a package. Manual exports are
+  password-encrypted by default (PBKDF2-HMAC-SHA256 with 600,000 iterations and
+  a random salt in the header, then chunked AES-GCM with authenticated order and
+  end markers); unencrypted export requires an explicit confirmation screen and
+  old unencrypted packages still restore. Plaintext staging and decrypted
+  restore packages live only in a complete-protected, backup-excluded temporary
+  workspace that is removed on every exit path and cleaned at launch. The weekly
+  automatic backup password lives only in the Keychain (when-unlocked,
+  this-device-only); when unset the weekly export stays unencrypted and Settings
+  says so, and an unreadable password is a failure rather than a plaintext
+  fallback. The protected-store recovery export uses the same password flow;
+  the team share package helper has no password exchange surface and is not
+  encrypted here. Team share packages remain read-only snapshots on the
+  receiver. Restoring an older full-collection backup still works because
+  `RecordStore` expands the restored arrays into the per-record archives and
+  ledger in one transaction; the unencrypted backup manifest format is
   unchanged.
 - Preserve stored identifiers and migration aliases: `RootTab` raw values
   (`files` = Library, `projects` = Library, `journal` = Journal, `tasks` = Home),

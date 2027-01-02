@@ -828,6 +828,7 @@ final class MemoraModel {
     CloudTranscriptionRetirement.migrate()
     let defaults = UserDefaults.standard
     RecordStore.prepare()
+    BackupSecureStorage.cleanupStale()
     performance.loadStored()
     let launchStartedAt = Date()
 

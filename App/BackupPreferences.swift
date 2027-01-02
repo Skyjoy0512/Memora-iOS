@@ -15,6 +15,9 @@ enum BackupPreferences {
   static let weeklyInterval: TimeInterval = 7 * 24 * 60 * 60
   static let failureRetryInterval: TimeInterval = 60 * 60
   static let retentionCount = 3
+  /// Keychain account for the weekly backup password. It is never stored in
+  /// UserDefaults, logs or a package.
+  static let weeklyPasswordAccount = "backup.weekly.password"
 
   static func date(forKey key: String, defaults: UserDefaults = .standard) -> Date? {
     let value = defaults.double(forKey: key)

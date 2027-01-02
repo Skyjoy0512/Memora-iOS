@@ -41,7 +41,7 @@ enum KeychainWriteChecks {
     precondition(["ai.openAI", "ai.deepSeek", "bridge.device.token", "chatgpt.connection"]
       .allSatisfy(KeychainStore.isNeededWhileLocked))
     precondition(!["transcription.openAI", "transcription.deepgram"].contains(where: KeychainStore.isNeededWhileLocked))
-    precondition(!["integration.notion", "gmail.refreshToken", "license"].contains(where: KeychainStore.isNeededWhileLocked))
+    precondition(!["integration.notion", "gmail.refreshToken", "license", "backup.weekly.password"].contains(where: KeychainStore.isNeededWhileLocked))
     #if DEBUG && MEMORA_ENABLE_CHATGPT_SIGN_IN
     precondition(FeatureFlags.isChatGPTSignInEnabled)
     #else
