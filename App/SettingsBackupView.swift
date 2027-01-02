@@ -22,6 +22,7 @@ struct SettingsBackupView: View {
   @State private var pendingExportPassword: String?
   @State private var pendingRestoreURL: URL?
   @State private var pendingRestoreAccessed = false
+  @State private var pendingRestoreSuccess = false
   @State private var isRestorePasswordPresented = false
   @State private var isWeeklyPasswordPresented = false
   @State private var weeklyPasswordConfigured = false
@@ -646,6 +647,7 @@ struct SettingsBackupView: View {
   @MainActor
   private func attemptRestore(url: URL, password: String) async -> String? {
     statusMessage = nil
+    pendingRestoreSuccess = false
     activeWork = .restoring
     defer {
       activeWork = nil
@@ -654,7 +656,7 @@ struct SettingsBackupView: View {
     }
     do {
       try await model.restoreBackup(from: url, password: password)
-      statusMessage = "バックアップから復元しました。"
+      pendingRestoreSuccess = true
       return nil
     } catch {
       return message(for: error)
@@ -677,6 +679,10 @@ struct SettingsBackupView: View {
     }
     pendingRestoreURL = nil
     pendingRestoreAccessed = false
+    if pendingRestoreSuccess {
+      pendingRestoreSuccess = false
+      statusMessage = "バックアップから復元しました。"
+    }
   }
 
   private func refreshWeeklyPasswordState() {

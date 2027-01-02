@@ -6,6 +6,8 @@ assert '.sheet(isPresented: $isRestorePasswordPresented, onDismiss: finishRestor
 assert '.sheet(isPresented: $isExportOptionsPresented, onDismiss:' in view
 assert 'pendingExportRequested' in view
 assert 'BackupRestoreFlow.action' in view
+assert 'pendingRestoreSuccess = true' in view
+assert 'pendingRestoreSuccess = false\n      statusMessage = "バックアップから復元しました。"' in view
 password = Path('App/BackupRestorePasswordView.swift').read_text()
 assert 'let failure = await onRestore(value)' in password
 assert 'if let failure' in password
