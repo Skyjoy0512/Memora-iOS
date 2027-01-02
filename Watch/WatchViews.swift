@@ -38,6 +38,11 @@ struct WatchRootView: View {
     .onChange(of: luminanceReduced) { _, value in
       model.isWristDown = value
     }
+    .onChange(of: scenePhase) { _, phase in
+      if phase == .active {
+        model.handleAppBecameActive()
+      }
+    }
   }
 
   @ViewBuilder
@@ -425,20 +430,34 @@ private struct WatchRecordingRow: View {
     model.status(for: recording)
   }
 
-  private var statusText: String {
-    switch status {
-    case .saved: "iPhoneに保存済み"
-    case .sending: "iPhoneへ送っています"
-    case .waiting: "iPhoneを待っています"
-    }
-  }
-
-  private var statusColor: Color {
-    status == .saved ? WatchPalette.success : WatchPalette.textSecondary
+  private var hasReadableParts: Bool {
+    recording.parts.contains(where: \.isReadable)
   }
 
   private var hasUnreadableParts: Bool {
     recording.parts.contains { !$0.isReadable }
+  }
+
+  private var isUnreadableOnly: Bool {
+    !recording.parts.isEmpty && !hasReadableParts
+  }
+
+  private var statusText: String {
+    if isUnreadableOnly { return "音声を読み込めませんでした" }
+    switch status {
+    case .saved: return "iPhoneに保存済み"
+    case .sending: return "iPhoneへ送っています"
+    case .waiting: return "iPhoneを待っています"
+    }
+  }
+
+  private var statusColor: Color {
+    if isUnreadableOnly { return WatchPalette.wristDownDot }
+    return status == .saved ? WatchPalette.success : WatchPalette.textSecondary
+  }
+
+  private var detailWarning: String? {
+    hasReadableParts && hasUnreadableParts ? "読めない区切りがあります" : nil
   }
 
   var body: some View {
@@ -453,8 +472,8 @@ private struct WatchRecordingRow: View {
         .foregroundStyle(statusColor)
         .lineLimit(1)
         .minimumScaleFactor(0.7)
-      if hasUnreadableParts {
-        Text("読めない区切りがあります")
+      if let detailWarning {
+        Text(detailWarning)
           .watchFont(11.5, scale: scale, relativeTo: .caption)
           .foregroundStyle(WatchPalette.wristDownDot)
           .lineLimit(1)
@@ -466,7 +485,7 @@ private struct WatchRecordingRow: View {
     .padding(.horizontal, 12 * scale)
     .background(WatchPalette.card, in: RoundedRectangle(cornerRadius: 15 * scale, style: .continuous))
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("\(WatchFormat.listStart(recording.startedAt))、\(WatchFormat.listDuration(recording.totalDuration))、\(statusText)\(hasUnreadableParts ? "、読めない区切りがあります" : "")")
+    .accessibilityLabel("\(WatchFormat.listStart(recording.startedAt))、\(WatchFormat.listDuration(recording.totalDuration))、\(statusText)\(detailWarning.map { "、\($0)" } ?? "")")
   }
 }
 

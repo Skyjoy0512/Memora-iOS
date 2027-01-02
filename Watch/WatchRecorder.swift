@@ -34,6 +34,7 @@ final class WatchRecorder: NSObject, WatchAudioRecording, AVAudioRecorderDelegat
   /// switch files with as little gap as possible.
   @discardableResult
   func prepare(recordingID: UUID, partIndex: Int, directory: URL) throws -> WatchRecorderStart {
+    cancelPrepared()
     try configureSession()
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     var index = max(0, partIndex)
@@ -49,15 +50,33 @@ final class WatchRecorder: NSObject, WatchAudioRecording, AVAudioRecorderDelegat
       AVEncoderBitRateKey: 64_000,
       AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue,
     ]
-    let newRecorder = try AVAudioRecorder(url: url, settings: settings)
+    let newRecorder: AVAudioRecorder
+    do {
+      newRecorder = try AVAudioRecorder(url: url, settings: settings)
+    } catch {
+      try? FileManager.default.removeItem(at: url)
+      throw error
+    }
     newRecorder.delegate = self
     newRecorder.isMeteringEnabled = true
     guard newRecorder.prepareToRecord() else {
+      try? FileManager.default.removeItem(at: url)
       throw WatchRecorderError.cannotStart
     }
     preparedRecorder = newRecorder
     preparedStart = WatchRecorderStart(index: index, url: url)
     return WatchRecorderStart(index: index, url: url)
+  }
+
+  /// Removes a prepared part that never started recording. Started files are
+  /// tracked separately in `currentURL` and are never removed here.
+  func cancelPrepared() {
+    preparedRecorder?.stop()
+    if let url = preparedStart?.url {
+      try? FileManager.default.removeItem(at: url)
+    }
+    preparedRecorder = nil
+    preparedStart = nil
   }
 
   @discardableResult
@@ -66,8 +85,10 @@ final class WatchRecorder: NSObject, WatchAudioRecording, AVAudioRecorderDelegat
       throw WatchRecorderError.cannotStart
     }
     guard preparedRecorder.record() else {
+      let url = preparedStart.url
       self.preparedRecorder = nil
       self.preparedStart = nil
+      try? FileManager.default.removeItem(at: url)
       throw WatchRecorderError.cannotStart
     }
     intentionalStop = false

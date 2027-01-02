@@ -16,6 +16,7 @@ protocol WatchAudioRecording: AnyObject {
   func start(recordingID: UUID, partIndex: Int, directory: URL) throws -> WatchRecorderStart
   func prepare(recordingID: UUID, partIndex: Int, directory: URL) throws -> WatchRecorderStart
   func startPrepared() throws -> WatchRecorderStart
+  func cancelPrepared()
   func stop() -> URL?
   func updateMeter() -> Double
   func deactivateSession()

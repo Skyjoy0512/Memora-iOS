@@ -163,7 +163,7 @@ final class WatchAppModel {
   // MARK: - Queries
 
   var unsentCount: Int {
-    recordings.filter { $0.savedOnPhoneAt == nil && !$0.parts.isEmpty }.count
+    recordings.filter { $0.savedOnPhoneAt == nil && $0.parts.contains(where: \.isReadable) }.count
   }
 
   func status(for recording: WatchRecording) -> WatchTransferStatus {
@@ -179,7 +179,7 @@ final class WatchAppModel {
   // MARK: - Starting
 
   private var incompleteRecording: WatchRecording? {
-    recordings.first { !$0.isComplete && !$0.parts.isEmpty && !engine.isPendingFailed(recordingID: $0.id) }
+    engine.interruptedRecordingForPresentation()
   }
 
   private func startQuickEntry() {
@@ -187,6 +187,7 @@ final class WatchAppModel {
       screen = .recording
       return
     }
+    enqueueRetriedPendingRecordings()
     if let incomplete = incompleteRecording {
       restoreInterrupted(incomplete)
       return
@@ -204,6 +205,7 @@ final class WatchAppModel {
 
   private func requestStart(quick: Bool, ignoringLowBattery: Bool) async {
     guard !isRecording, !isStartingRecording, screen != .saving else { return }
+    enqueueRetriedPendingRecordings()
     if let incomplete = incompleteRecording {
       restoreInterrupted(incomplete)
       return
@@ -485,7 +487,14 @@ final class WatchAppModel {
   }
 
   func closeStartFailed() {
+    engine.clearActiveIfStopped()
     screen = .main
+    syncRecordings()
+  }
+
+  func handleAppBecameActive() {
+    enqueueRetriedPendingRecordings()
+    syncRecordings()
   }
 
   func openList() {

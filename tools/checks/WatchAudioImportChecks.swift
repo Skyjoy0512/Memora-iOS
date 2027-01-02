@@ -16,6 +16,7 @@ struct WatchAudioImportChecks {
     try await regularImportStillWorksWhileRecording(root)
     try await ackQueueWaitsForActivation(root)
     try await temporaryConcatFailureRetries(root)
+    try await rechecksAdmissionAfterDurationRead(root)
     try await phoneConnectivityAckWaitsForActivation(root)
     try await resumedRecordingWithUnreadableWatchPartImportsReadableParts(root)
   }
@@ -437,6 +438,40 @@ struct WatchAudioImportChecks {
     expect(harness.coordinator.pendingCount == 0)
   }
 
+  private static func rechecksAdmissionAfterDurationRead(_ root: URL) async throws {
+    let harness = try makeHarness(root, "watch-recheck-after-duration")
+    MediaFiles.readDuration = { _ in 1.25 }
+    let id = UUID()
+    let started = Date(timeIntervalSince1970: 1_800_000_925)
+    var sent: [UUID] = []
+    harness.coordinator.ackSender = { sent.append($0) }
+    var shouldBlock = true
+    harness.coordinator.durationReader = { _ in
+      if shouldBlock {
+        harness.model.isRecording = true
+      }
+      return 1.25
+    }
+    harness.coordinator.receiveWatchAudioFile(
+      at: try partURL(root, "recheck", payload: "RECHECK"),
+      metadata: metadata(id: id, index: 0, count: 1, startedAt: started)
+    )
+    await drain(harness)
+    expect(harness.model.meetings.isEmpty)
+    expect(sent.isEmpty)
+    expect(harness.coordinator.pendingCount == 1)
+    expect(!harness.coordinator.unreadableIDs.contains(id))
+    expect(!inboxIsEmpty(harness))
+
+    shouldBlock = false
+    harness.model.isRecording = false
+    await drain(harness)
+    expect(harness.model.meetings.count == 1)
+    expect(harness.model.meetings[0].id == id)
+    expect(sent == [id])
+    expect(harness.coordinator.pendingCount == 0)
+  }
+
   private static func phoneConnectivityAckWaitsForActivation(_ root: URL) async throws {
     let stateURL = root.appendingPathComponent("phone-pending-acks.json")
     let id = UUID()
@@ -587,6 +622,13 @@ final class WatchImportFakeRecorder: WatchAudioRecording {
     currentTime = 0
     isRecording = true
     return prepared
+  }
+
+  func cancelPrepared() {
+    if let prepared {
+      try? FileManager.default.removeItem(at: prepared.url)
+    }
+    prepared = nil
   }
 
   func stop() -> URL? {

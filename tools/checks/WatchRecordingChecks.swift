@@ -19,8 +19,14 @@ struct WatchRecordingChecks {
     try await allUnreadableRecordingIsNotSaved(root)
     try await rotationAfterFinishDoesNotStartRecording(root)
     try await transferFinishedForAnotherRecordingDoesNotMix(root)
+    try await unreadableOnlyRecordingDoesNotBlockNewRecording(root)
+    try await unreadableOnlyRecordingOnLaunchDoesNotInterrupt(root)
+    try await saveFailedWithoutClosingStartsNextAndRetriesOld(root)
+    try await interruptionSaveFailureReturnsInterruptedAndCanContinue(root)
+    try await rotationAfterRecorderStoppedIncludesCurrentPart(root)
+    try await unusedPreparedFileIsRemovedAfterRotationFailure(root)
     try backupExclusion(root)
-    print("WatchRecordingChecks: passed (interruption with currentTime 0, resume keeps previous file, prepare-before-stop rotation, rotation failure keeps current part, corrupt index recovery, mid-part recovery, empty incomplete cleanup, double-start guard, next recording after save/failure close, unreadable part resume/plan/ack retention, unreadable-only finish refusal, rotation after finish, pending failed recording isolation, backup exclusion)")
+    print("WatchRecordingChecks: passed (interruption with currentTime 0, resume keeps previous file, prepare-before-stop rotation, rotation failure keeps current part, corrupt index recovery, mid-part recovery, empty incomplete cleanup, double-start guard, next recording after save/failure close, unreadable part resume/plan/ack retention, unreadable-only finish refusal, rotation after finish, pending failed recording isolation, unreadable-only new recording/launch, save failure without close, interrupted save retry, rotation after stop, prepared file cleanup, backup exclusion)")
   }
 
   @MainActor static func makeEngine(_ root: URL, _ name: String) -> (WatchRecordingEngine, FakeWatchRecorder, WatchRecordingStore) {
@@ -355,6 +361,130 @@ struct WatchRecordingChecks {
     expect(store.recording(id: second)?.parts.first?.deliveredAt != nil)
   }
 
+  @MainActor static func unreadableOnlyRecordingDoesNotBlockNewRecording(_ root: URL) async throws {
+    let store = WatchRecordingStore(root: root.appendingPathComponent("unreadable-only-start-store", isDirectory: true))
+    let recorder = FakeWatchRecorder()
+    let engine = WatchRecordingEngine(store: store, recorder: recorder, durationProvider: { _ in nil })
+    let first = try engine.startNewRecording()
+    guard case .unreadable = await engine.finishRecording() else {
+      preconditionFailure("Unreadable-only recording must not save")
+    }
+    expect(engine.interruptedRecordingForPresentation() == nil)
+    engine.clearActive()
+    let second = try engine.startNewRecording()
+    expect(second != first)
+    expect(recorder.isRecording)
+    expect(store.recording(id: first)?.isComplete == false)
+    expect(recordingPartFileExists(store, first, "part-000.m4a"))
+    expect(engine.interruptedRecordingForPresentation() == nil)
+  }
+
+  @MainActor static func unreadableOnlyRecordingOnLaunchDoesNotInterrupt(_ root: URL) async throws {
+    let storeRoot = root.appendingPathComponent("unreadable-only-launch-store", isDirectory: true)
+    let id = UUID()
+    let folder = storeRoot.appendingPathComponent(id.uuidString, isDirectory: true)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let unreadable = folder.appendingPathComponent("part-000.m4a")
+    try Data("not-audio".utf8).write(to: unreadable, options: .atomic)
+    let store = WatchRecordingStore(root: storeRoot)
+    expect(store.recording(id: id)?.parts.map(\.isReadable) == [false])
+    let recorder = FakeWatchRecorder()
+    let engine = WatchRecordingEngine(store: store, recorder: recorder, durationProvider: { _ in 5.0 })
+    expect(engine.recoverAfterLaunch() == nil)
+    expect(engine.currentRecordingID == nil)
+    expect(engine.interruptedRecordingForPresentation() == nil)
+    let newID = try engine.startNewRecording()
+    expect(newID != id)
+    expect(recorderIsRecording(recorder))
+    expect(FileManager.default.fileExists(atPath: unreadable.path))
+    expect(store.recording(id: id)?.parts.map(\.isReadable) == [false])
+  }
+
+  @MainActor static func saveFailedWithoutClosingStartsNextAndRetriesOld(_ root: URL) async throws {
+    let (engine, recorder, store) = makeEngine(root, "save-failed-no-close")
+    let first = try engine.startNewRecording()
+    _ = await engine.finalizeCurrentPart(deactivate: true)
+    store.failNextSave = true
+    guard case .saveFailed = await engine.finishRecording() else {
+      preconditionFailure("Expected save failure")
+    }
+    expect(engine.currentRecordingID == first)
+    let second = try engine.startNewRecording()
+    expect(second != first)
+    expect(recorder.isRecording)
+    expect(engine.currentRecordingID == second)
+    expect(engine.isPendingFailed(recordingID: first))
+    expect(store.recording(id: first)?.isComplete == false)
+    let retried = engine.retryPendingFailedRecordings()
+    expect(retried.map(\.id) == [first])
+    expect(store.recording(id: first)?.isComplete == true)
+    expect(engine.currentRecordingID == second)
+  }
+
+  @MainActor static func interruptionSaveFailureReturnsInterruptedAndCanContinue(_ root: URL) async throws {
+    let (engine, recorder, store) = makeEngine(root, "interrupted-save-failure")
+    let id = try engine.startNewRecording()
+    store.failNextSave = true
+    _ = await engine.interrupt()
+    expect(engine.currentRecordingID == id)
+    expect(store.recording(id: id)?.parts.isEmpty == true)
+    let interrupted = engine.interruptedRecordingForPresentation()
+    expect(interrupted?.id == id)
+    expect(interrupted?.parts.map(\.fileName) == ["part-000.m4a"])
+    expect(interrupted?.isComplete == false)
+    expect(engine.retryPendingFailedRecordings().isEmpty)
+    expect(store.recording(id: id)?.isComplete == false)
+    expect(recordingPartFileExists(store, id, "part-000.m4a"))
+
+    engine.restoreInterrupted(interrupted!)
+    _ = try engine.resume(recordingID: id)
+    guard case .saved(let saved) = await engine.finishRecording() else {
+      preconditionFailure("Interrupted recording should save after retry")
+    }
+    expect(saved.id == id)
+    expect(saved.parts.map(\.fileName) == ["part-000.m4a", "part-001.m4a"])
+    expect(recorder.startCalls == 2)
+    expect(recordingPartFileExists(store, id, "part-000.m4a"))
+    expect(engine.interruptedRecordingForPresentation() == nil)
+  }
+
+  @MainActor static func rotationAfterRecorderStoppedIncludesCurrentPart(_ root: URL) async throws {
+    let (engine, recorder, store) = makeEngine(root, "rotation-after-stop")
+    let id = try engine.startNewRecording()
+    recorder.isRecording = false
+    guard case .failed = await engine.rotatePart() else {
+      preconditionFailure("Rotation after recorder stopped must fail")
+    }
+    expect(recorder.deactivateCalls == 1)
+    let recording = store.recording(id: id)
+    expect(recording?.parts.map(\.fileName) == ["part-000.m4a"])
+    expect(recording?.parts.first?.isReadable == true)
+    expect(recordingPartFileExists(store, id, "part-000.m4a"))
+  }
+
+  @MainActor static func unusedPreparedFileIsRemovedAfterRotationFailure(_ root: URL) async throws {
+    let storeRoot = root.appendingPathComponent("unused-prepared-store", isDirectory: true)
+    let store = WatchRecordingStore(root: storeRoot)
+    let recorder = FakeWatchRecorder()
+    let engine = WatchRecordingEngine(store: store, recorder: recorder, durationProvider: { _ in 5.0 })
+    let id = try engine.startNewRecording()
+    recorder.failNextStartPrepared = true
+    guard case .failed = await engine.rotatePart() else {
+      preconditionFailure("Rotation should fail")
+    }
+    expect(recordingPartFileExists(store, id, "part-000.m4a"))
+    expect(!recordingPartFileExists(store, id, "part-001.m4a"))
+    expect(store.recording(id: id)?.parts.map(\.fileName) == ["part-000.m4a"])
+
+    let relaunchedStore = WatchRecordingStore(root: storeRoot)
+    let relaunched = relaunchedStore.recording(id: id)
+    expect(relaunched?.parts.map(\.fileName) == ["part-000.m4a"])
+    expect(relaunched?.parts.allSatisfy(\.isReadable) == true)
+    expect(!FileManager.default.fileExists(
+      atPath: relaunchedStore.audioURL(recordingID: id, fileName: "part-001.m4a").path
+    ))
+  }
+
   static func backupExclusion(_ root: URL) throws {
     let storeRoot = root.appendingPathComponent("backup-exclusion", isDirectory: true)
     _ = WatchRecordingStore(root: storeRoot)
@@ -364,6 +494,10 @@ struct WatchRecordingChecks {
 
   static func recordingPartFileExists(_ store: WatchRecordingStore, _ id: UUID, _ name: String) -> Bool {
     FileManager.default.fileExists(atPath: store.audioURL(recordingID: id, fileName: name).path)
+  }
+
+  static func recorderIsRecording(_ recorder: FakeWatchRecorder) -> Bool {
+    recorder.isRecording
   }
 
   static func writeTone(to url: URL, seconds: Double) throws {
@@ -403,6 +537,7 @@ final class FakeWatchRecorder: WatchAudioRecording {
   var startPreparedCalls = 0
   var deactivateCalls = 0
   var failNextPrepare = false
+  var failNextStartPrepared = false
   var log: [String] = []
 
   private var prepared: WatchRecorderStart?
@@ -437,11 +572,25 @@ final class FakeWatchRecorder: WatchAudioRecording {
     startPreparedCalls += 1
     log.append("startPrepared")
     guard let prepared else { throw FakeRecorderError.cannotStart }
+    if failNextStartPrepared {
+      failNextStartPrepared = false
+      throw FakeRecorderError.cannotStart
+    }
     self.prepared = nil
     currentURL = preparedRecorderURL
+    preparedRecorderURL = nil
     currentTime = 0
     isRecording = true
     return prepared
+  }
+
+  func cancelPrepared() {
+    log.append("cancelPrepared")
+    if let preparedRecorderURL {
+      try? FileManager.default.removeItem(at: preparedRecorderURL)
+    }
+    prepared = nil
+    preparedRecorderURL = nil
   }
 
   func stop() -> URL? {

@@ -123,10 +123,15 @@ in `docs/QUALITY_TESTING.md`.
   is acknowledged and removed from the inbox without importing it again.
   Failed recordings stay in the inbox while later recordings continue.
 - Unreadable Watch parts stay on disk and are excluded from transfer; the
-  recording list marks them. After `savedAck`, only readable parts are deleted,
-  so unreadable files remain. A recording with no readable part is never marked
-  saved. Failed final saves keep their pending metadata so the next recording
-  can start without losing the earlier audio.
+  recording list marks them, and a recording with no readable part shows
+  `音声を読み込めませんでした`. After `savedAck`, only readable parts are
+  deleted, so unreadable files remain. A recording with no readable part is
+  never marked saved and is never treated as an interrupted recording to
+  resume. Failed final saves keep their pending metadata so the next recording
+  can start without losing the earlier audio; finished pending saves retry on
+  the next start or foreground, while interrupted pending recordings return to
+  the interrupted screen. Prepared parts that never started are removed on
+  rotation failure.
 - The Watch deletes its audio only after receiving `savedAck`; its recording
   folder is excluded from backup. An unreadable `index.json` is kept under an
   `index.unreadable-*` name and audio folders, including unreadable parts, are

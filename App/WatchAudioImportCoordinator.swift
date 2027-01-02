@@ -224,6 +224,10 @@ final class WatchAudioImportCoordinator {
         return .unreadable
       }
     }
+    guard canImportNow(model) else {
+      try? FileManager.default.removeItem(at: combinedURL)
+      return .deferred
+    }
     let first = sorted[0].metadata
     let savedID = await model.importAudio(
       from: combinedURL,
