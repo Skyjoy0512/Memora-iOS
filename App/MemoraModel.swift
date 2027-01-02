@@ -49,6 +49,9 @@ final class MemoraModel {
         didChangeConversationWorkspace(from: oldValue)
         cancelProjectWebFetches()
         interruptPendingSummaries(requiresUserRetry: true)
+        if oldValue != nil, currentTeamID == nil {
+          Task { await processPendingWatchAudioImports() }
+        }
       }
     }
   }
@@ -552,7 +555,10 @@ final class MemoraModel {
         cancelProjectWebFetches()
         interruptPendingSummaries(requiresUserRetry: true)
       }
-      else { recoverInterruptedProjectSources(includingPending: true) }
+      else {
+        recoverInterruptedProjectSources(includingPending: true)
+        Task { await processPendingWatchAudioImports() }
+      }
     }
   }
   var recordingElapsed: TimeInterval = 0
@@ -583,9 +589,16 @@ final class MemoraModel {
   var watchLastReceivedAt: Date?
   /// Recordings from the Watch waiting in the dedicated inbox.
   var watchPendingImportCount = 0
+  var watchCompanionAvailability: WatchCompanionAvailability = .checking
   @ObservationIgnored var watchAudioImportCoordinator: WatchAudioImportCoordinator?
   @ObservationIgnored var watchConnectivity: PhoneWatchConnectivity?
   @ObservationIgnored var isWatchImportLocked = false
+  var watchPendingImportReason: WatchPendingImportReason {
+    guard watchPendingImportCount > 0 else { return .none }
+    if isRecording || isSavingCapture { return .recordingInProgress }
+    if isWatchImportLocked || isRestoring || currentTeamID != nil || isImporting { return .waiting }
+    return watchAudioImportCoordinator?.pendingReason() ?? .waiting
+  }
   /// Shown as indeterminate while the copy cannot be measured.
   var importProgress: Double?
   /// The height of the floating controls within the tab's safe area.

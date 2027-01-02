@@ -8,13 +8,22 @@ import UIKit
 /// only after the note was saved. The queue runs one recording at a time.
 @MainActor
 final class WatchAudioImportCoordinator {
+  enum ImportOutcome {
+    case imported
+    case unreadable
+    case saveFailed
+    case deferred
+  }
+
   nonisolated let inbox: WatchAudioInboxStore
   let processedFileURL: URL
   private(set) var processedIDs: Set<UUID> = []
+  private(set) var unreadableIDs: Set<UUID> = []
   private(set) var lastReceivedAt: Date?
   private(set) var pendingCount = 0
 
   var concatenate: ([URL], URL) async throws -> Void
+  var durationReader: (URL) async -> TimeInterval?
   var ackSender: ((UUID) -> Void)?
   var stateChangeHandler: ((Date?, Int) -> Void)?
   weak var model: MemoraModel?
@@ -25,11 +34,13 @@ final class WatchAudioImportCoordinator {
     inboxDirectory: URL,
     processedFileURL: URL,
     concatenate: @escaping ([URL], URL) async throws -> Void = AudioConcatenator.concatenate,
+    durationReader: @escaping (URL) async -> TimeInterval? = AudioConcatenator.duration(of:),
     ackSender: ((UUID) -> Void)? = nil
   ) {
     self.inbox = WatchAudioInboxStore(directory: inboxDirectory)
     self.processedFileURL = processedFileURL
     self.concatenate = concatenate
+    self.durationReader = durationReader
     self.ackSender = ackSender
     inbox.prepare()
     loadState()
@@ -46,11 +57,12 @@ final class WatchAudioImportCoordinator {
       return
     }
     Task { @MainActor [weak self] in
-      self?.didStoreIncomingFile()
+      self?.didStoreIncomingFile(metadata)
     }
   }
 
-  private func didStoreIncomingFile() {
+  private func didStoreIncomingFile(_ metadata: WatchFileMetadata) {
+    unreadableIDs.remove(metadata.recordingID)
     lastReceivedAt = Date()
     saveState()
     refreshPending()
@@ -61,6 +73,15 @@ final class WatchAudioImportCoordinator {
     let groups = inbox.scanGroups()
     pendingCount = groups.keys.filter { !processedIDs.contains($0) }.count
     stateChangeHandler?(lastReceivedAt, pendingCount)
+  }
+
+  func pendingReason() -> WatchPendingImportReason {
+    let groups = inbox.scanGroups()
+    let pending = groups.filter { !processedIDs.contains($0.key) }
+    guard !pending.isEmpty else { return .none }
+    if pending.keys.contains(where: { unreadableIDs.contains($0) }) { return .unreadable }
+    if pending.values.contains(where: { !inbox.isComplete($0) }) { return .waitingForParts }
+    return .waiting
   }
 
   private func scheduleProcessingIfPossible() {
@@ -103,6 +124,7 @@ final class WatchAudioImportCoordinator {
 
   private func runQueue() async {
     guard let model else { return }
+    var failedThisRun: Set<UUID> = []
     while !Task.isCancelled {
       refreshPending()
       guard canImportNow(model) else { return }
@@ -122,7 +144,10 @@ final class WatchAudioImportCoordinator {
 
       let candidate = groups.keys.filter { id in
         guard let parts = groups[id] else { return false }
-        return !processedIDs.contains(id) && inbox.isComplete(parts)
+        return !processedIDs.contains(id)
+          && !failedThisRun.contains(id)
+          && !unreadableIDs.contains(id)
+          && inbox.isComplete(parts)
       }.sorted { lhs, rhs in
         let left = groups[lhs]?.first?.metadata.recordingStartedAt ?? .distantPast
         let right = groups[rhs]?.first?.metadata.recordingStartedAt ?? .distantPast
@@ -134,6 +159,7 @@ final class WatchAudioImportCoordinator {
       // before recording the processed id; acknowledge so the Watch clears.
       if model.meeting(id: candidate) != nil {
         processedIDs.insert(candidate)
+        unreadableIDs.remove(candidate)
         saveState()
         ackSender?(candidate)
         inbox.cleanupGroup(candidate)
@@ -141,14 +167,27 @@ final class WatchAudioImportCoordinator {
         continue
       }
 
-      let imported = await importGroup(candidate, in: model)
+      let outcome = await importGroup(candidate, in: model)
       refreshPending()
-      if !imported { return }
+      switch outcome {
+      case .imported:
+        continue
+      case .unreadable:
+        unreadableIDs.insert(candidate)
+        saveState()
+        failedThisRun.insert(candidate)
+        continue
+      case .saveFailed:
+        failedThisRun.insert(candidate)
+        continue
+      case .deferred:
+        return
+      }
     }
   }
 
-  private func importGroup(_ id: UUID, in model: MemoraModel) async -> Bool {
-    guard let parts = inbox.scanGroups()[id], inbox.isComplete(parts) else { return false }
+  private func importGroup(_ id: UUID, in model: MemoraModel) async -> ImportOutcome {
+    guard let parts = inbox.scanGroups()[id], inbox.isComplete(parts) else { return .deferred }
     let sorted = parts.sorted { $0.metadata.partIndex < $1.metadata.partIndex }
     let groupDirectory = inbox.groupDirectory(id)
     let combinedURL = groupDirectory.appendingPathComponent("combined-\(id.uuidString).m4a")
@@ -157,11 +196,23 @@ final class WatchAudioImportCoordinator {
       try await concatenate(sorted.map(\.audioURL), combinedURL)
     } catch {
       try? FileManager.default.removeItem(at: combinedURL)
-      return false
+      return .unreadable
     }
     guard canImportNow(model) else {
       try? FileManager.default.removeItem(at: combinedURL)
-      return false
+      return .deferred
+    }
+    let expected = sorted.reduce(0) { $0 + $1.metadata.duration }
+    guard let actual = await durationReader(combinedURL), actual > 0 else {
+      try? FileManager.default.removeItem(at: combinedURL)
+      return .unreadable
+    }
+    if expected > 0 {
+      let tolerance = max(1.0, expected * 0.05)
+      guard actual + tolerance >= expected else {
+        try? FileManager.default.removeItem(at: combinedURL)
+        return .unreadable
+      }
     }
     let first = sorted[0].metadata
     let savedID = await model.importAudio(
@@ -176,13 +227,14 @@ final class WatchAudioImportCoordinator {
       reportsErrors: false
     )
     try? FileManager.default.removeItem(at: combinedURL)
-    guard savedID != nil else { return false }
+    guard savedID != nil else { return .saveFailed }
     processedIDs.insert(id)
+    unreadableIDs.remove(id)
     saveState()
     ackSender?(id)
     inbox.cleanupGroup(id)
     refreshPending()
-    return true
+    return .imported
   }
 
   private func loadState() {
@@ -190,13 +242,15 @@ final class WatchAudioImportCoordinator {
           let state = try? JSONDecoder().decode(WatchAudioImportState.self, from: data)
     else { return }
     processedIDs = Set(state.processedRecordingIDs.compactMap(UUID.init(uuidString:)))
+    unreadableIDs = Set((state.unreadableRecordingIDs ?? []).compactMap(UUID.init(uuidString:)))
     lastReceivedAt = state.lastReceivedAt
   }
 
   private func saveState() {
     let state = WatchAudioImportState(
       processedRecordingIDs: processedIDs.map(\.uuidString).sorted(),
-      lastReceivedAt: lastReceivedAt
+      lastReceivedAt: lastReceivedAt,
+      unreadableRecordingIDs: unreadableIDs.map(\.uuidString).sorted()
     )
     do {
       try FileManager.default.createDirectory(

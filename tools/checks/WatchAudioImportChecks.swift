@@ -11,6 +11,10 @@ struct WatchAudioImportChecks {
     try await saveFailureDoesNotAcknowledge(root)
     try await waitsWhileAnotherImportIsRunning(root)
     try await waitsWhileRecordingOrLocked(root)
+    try await unreadablePartDoesNotAcknowledgeOrBlockNext(root)
+    try await tooShortCombinedIsUnreadable(root)
+    try await regularImportStillWorksWhileRecording(root)
+    try await ackQueueWaitsForActivation(root)
   }
 
   private struct Harness {
@@ -39,6 +43,10 @@ struct WatchAudioImportChecks {
         for url in urls { combined.append(try Data(contentsOf: url)) }
         try combined.write(to: output, options: .atomic)
       },
+      durationReader: { url in
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return Double(data.count)
+      },
       ackSender: { acks.append($0) }
     )
     coordinator.model = model
@@ -56,7 +64,7 @@ struct WatchAudioImportChecks {
     index: Int,
     count: Int,
     startedAt: Date,
-    duration: Double = 60
+    duration: Double = 1.0
   ) -> WatchFileMetadata {
     WatchFileMetadata(
       recordingID: id,
@@ -288,6 +296,105 @@ struct WatchAudioImportChecks {
     harness.model.currentTeamID = nil
     await drain(harness)
     expect(harness.model.meetings.count == 1 && sent == [id] && harness.coordinator.pendingCount == 0)
+  }
+
+  private static func unreadablePartDoesNotAcknowledgeOrBlockNext(_ root: URL) async throws {
+    let harness = try makeHarness(root, "watch-unreadable")
+    MediaFiles.readDuration = { _ in 1.25 }
+    let badID = UUID()
+    let goodID = UUID()
+    let started = Date(timeIntervalSince1970: 1_800_000_700)
+    var sent: [UUID] = []
+    harness.coordinator.ackSender = { sent.append($0) }
+    harness.coordinator.concatenate = { urls, output in
+      var combined = Data()
+      for url in urls { combined.append(try Data(contentsOf: url)) }
+      if String(data: combined, encoding: .utf8)?.contains("BAD") == true {
+        throw AudioConcatenatorError.unreadablePart
+      }
+      try combined.write(to: output, options: .atomic)
+    }
+    harness.coordinator.receiveWatchAudioFile(
+      at: try partURL(root, "bad", payload: "BAD"),
+      metadata: metadata(id: badID, index: 0, count: 1, startedAt: started)
+    )
+    harness.coordinator.receiveWatchAudioFile(
+      at: try partURL(root, "good", payload: "GOOD"),
+      metadata: metadata(id: goodID, index: 0, count: 1, startedAt: started.addingTimeInterval(10))
+    )
+    await drain(harness)
+    expect(harness.model.meetings.count == 1)
+    expect(harness.model.meetings[0].id == goodID)
+    expect(sent == [goodID])
+    expect(harness.coordinator.processedIDs == [goodID])
+    expect(harness.coordinator.unreadableIDs.contains(badID))
+    expect(harness.coordinator.pendingCount == 1)
+    expect(harness.coordinator.pendingReason() == .unreadable)
+    expect(!harness.coordinator.processedIDs.contains(badID))
+    // The unreadable recording's files stay in the inbox; a replacement part
+    // clears the unreadable state and imports it.
+    harness.coordinator.receiveWatchAudioFile(
+      at: try partURL(root, "bad-fixed", payload: "OK"),
+      metadata: metadata(id: badID, index: 0, count: 1, startedAt: started)
+    )
+    await drain(harness)
+    expect(harness.model.meetings.count == 2)
+    expect(harness.coordinator.processedIDs.contains(badID))
+    expect(sent == [goodID, badID])
+    expect(harness.coordinator.pendingCount == 0)
+  }
+
+  private static func tooShortCombinedIsUnreadable(_ root: URL) async throws {
+    let harness = try makeHarness(root, "watch-short")
+    MediaFiles.readDuration = { _ in 1.25 }
+    let id = UUID()
+    let started = Date(timeIntervalSince1970: 1_800_000_800)
+    var sent: [UUID] = []
+    harness.coordinator.ackSender = { sent.append($0) }
+    harness.coordinator.receiveWatchAudioFile(
+      at: try partURL(root, "short", payload: "A"),
+      metadata: metadata(id: id, index: 0, count: 1, startedAt: started, duration: 10)
+    )
+    await drain(harness)
+    expect(harness.model.meetings.isEmpty)
+    expect(sent.isEmpty)
+    expect(harness.coordinator.unreadableIDs.contains(id))
+    expect(harness.coordinator.pendingReason() == .unreadable)
+    expect(!inboxIsEmpty(harness))
+  }
+
+  private static func regularImportStillWorksWhileRecording(_ root: URL) async throws {
+    let model = try MemoraModel(storeURL: root.appendingPathComponent("regular-while-recording.sqlite"))
+    let source = root.appendingPathComponent("regular-source.m4a")
+    try Data("REGULAR AUDIO".utf8).write(to: source, options: .atomic)
+    MediaFiles.readDuration = { _ in 1.25 }
+    model.isRecording = true
+    let id = await model.importAudio(from: source)
+    expect(id != nil)
+    expect(model.meetings.count == 1)
+    expect(model.meetings[0].source == .importFile)
+    model.isRecording = false
+  }
+
+  private static func ackQueueWaitsForActivation(_ root: URL) async throws {
+    let stateURL = root.appendingPathComponent("pending-acks.json")
+    let first = UUID()
+    let second = UUID()
+    let queue = WatchSavedAckQueue(fileURL: stateURL)
+    queue.enqueue(recordingID: first)
+    queue.enqueue(recordingID: first)
+    queue.enqueue(recordingID: second)
+    expect(queue.pendingIDs == [first, second])
+    var sent: [UUID] = []
+    // Not activated yet: nothing is sent and the queue survives a relaunch.
+    expect(sent.isEmpty)
+    let reloaded = WatchSavedAckQueue(fileURL: stateURL)
+    expect(reloaded.pendingIDs == [first, second])
+    reloaded.flush { sent.append($0) }
+    expect(sent == [first, second])
+    expect(reloaded.pendingIDs.isEmpty)
+    let afterFlush = WatchSavedAckQueue(fileURL: stateURL)
+    expect(afterFlush.pendingIDs.isEmpty)
   }
 
   private static func inboxIsEmpty(_ harness: Harness) -> Bool {

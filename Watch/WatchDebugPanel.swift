@@ -17,9 +17,13 @@ struct WatchDebugPanel: View {
             .foregroundStyle(WatchPalette.textPrimary)
             .padding(.bottom, 2 * scale)
           button("電池18%の確認") { model.debugStartLowBatteryPrompt(percent: 18) }
+          button("電池5%の開始画面") { model.debugStartBatteryTooLowPrompt() }
           button("電池5%で停止") { model.debugStartBatteryStopTest() }
           button("2時間の確認") { model.debugStartLongRecordingTest() }
           button("中断の確認") { model.debugStartInterruptionTest() }
+          button("15分区切りの確認") { model.debugStartRotationTest() }
+          button("空き容量不足の画面") { model.debugShowStorageLowScreen() }
+          button("マイク不可の画面") { model.debugShowMicDeniedScreen() }
           button("保存済みの返事を送る") { model.debugSendSavedAcknowledgementForLatestUnsent() }
           button("上書きを解除") { model.debugResetOverrides() }
           button("閉じる") { model.isDebugPanelPresented = false }

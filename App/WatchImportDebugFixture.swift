@@ -31,7 +31,10 @@ enum WatchImportDebugFixture {
     }
   }
 
-  static func startWatcher(on model: MemoraModel) -> Timer {
+  static let folderArgument = "-watch-import-test-folder"
+
+  static func startWatcherIfRequested(on model: MemoraModel) -> Timer? {
+    guard ProcessInfo.processInfo.arguments.contains(folderArgument) else { return nil }
     try? FileManager.default.createDirectory(at: folderURL, withIntermediateDirectories: true)
     let timer = Timer(timeInterval: 0.5, repeats: true) { _ in
       Task { @MainActor in

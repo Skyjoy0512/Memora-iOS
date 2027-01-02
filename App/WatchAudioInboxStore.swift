@@ -7,6 +7,10 @@ struct WatchAudioInboxStore: Sendable {
 
   func prepare() {
     try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    var target = directory
+    try? target.setResourceValues(values)
   }
 
   func groupDirectory(_ id: UUID) -> URL {

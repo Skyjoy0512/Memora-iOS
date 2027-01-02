@@ -86,6 +86,7 @@ final class MemoraModel {
   func presentPendingSampleCleanupIfNeeded() {}
   func openSavedMeeting(_ id: UUID) { openedMeetingID = id }
   var transcriptionStarts: [UUID] = []
+  func processPendingWatchAudioImports() async {}
   func startTranscription(_ id: UUID, automaticallySummarize: Bool) {
     precondition(automaticallySummarize)
     transcriptionStarts.append(id)

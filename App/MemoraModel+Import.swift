@@ -28,9 +28,9 @@ extension MemoraModel {
     openRecord: Bool = true,
     reportsErrors: Bool = true
   ) async -> UUID? {
-    guard !isImporting, !isRestoring, !isRecording, currentTeamID == nil, isStoreWritable() else { return nil }
+    guard !isImporting, !isRestoring, isStoreWritable() else { return nil }
     await ProtectedDataGate.waitUntilAvailable()
-    guard !isImporting, !isRestoring, !isRecording, currentTeamID == nil, isStoreWritable() else { return nil }
+    guard !isImporting, !isRestoring, isStoreWritable() else { return nil }
     guard spaceID == nil || ProjectFiling.existingProject(spaceID, in: spaces) != nil else {
       if reportsErrors {
         importErrorMessage = "保存先のフォルダが見つかりません。開き直してください。"
@@ -42,7 +42,12 @@ extension MemoraModel {
     isImporting = true
     importProgress = nil
     if reportsErrors { importErrorMessage = nil }
-    defer { isImporting = false }
+    defer {
+      isImporting = false
+      if reportsErrors {
+        Task { await processPendingWatchAudioImports() }
+      }
+    }
 
     let hasSecurityScope = sourceURL.startAccessingSecurityScopedResource()
     defer {

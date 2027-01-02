@@ -13,6 +13,7 @@ enum WatchScreen: Equatable {
   case interrupted
   case micUnavailable
   case lowBattery(Int)
+  case batteryTooLow(Int)
   case batteryStopped(TimeInterval)
   case storageLowBefore
   case storageStopped(TimeInterval)
@@ -43,33 +44,50 @@ final class WatchAppModel {
   #if DEBUG
   var debugBatteryPercentOverride: Int?
   var debugElapsedOverride: TimeInterval?
+  var debugPartRotationInterval: TimeInterval?
+  var debugStorageAvailableBytesOverride: Int64?
+  var debugMicPermissionOverride: Bool?
   var isDebugPanelPresented = false
   #endif
 
   // MARK: - Dependencies
 
-  @ObservationIgnored let store = WatchRecordingStore()
-  @ObservationIgnored private let recorder = WatchRecorder()
+  @ObservationIgnored let store: WatchRecordingStore
+  @ObservationIgnored private let recorder: WatchRecorder
+  @ObservationIgnored private let engine: WatchRecordingEngine
   @ObservationIgnored let connectivity = WatchTransferManager()
   @ObservationIgnored private let notifications = WatchNotificationScheduler.shared
 
   // MARK: - Recording state
 
-  @ObservationIgnored private var activeRecordingID: UUID?
-  @ObservationIgnored private var activePartIndex = 0
-  @ObservationIgnored private var activePartStartedAt = Date()
-  @ObservationIgnored private var accumulatedDuration: TimeInterval = 0
   @ObservationIgnored private var nextReminderAt: TimeInterval = 7_200
   @ObservationIgnored private var reminderStage = 0
   @ObservationIgnored private var timer: Timer?
   @ObservationIgnored private var interruptionObserver: NSObjectProtocol?
+  @ObservationIgnored private var mediaResetObserver: NSObjectProtocol?
   @ObservationIgnored private var pendingQuickEntry = false
   @ObservationIgnored private var hasAppeared = false
-  @ObservationIgnored private var pendingFailedRecording: WatchRecording?
+  #if DEBUG
+  @ObservationIgnored private var didStartDebugRotationTest = false
+  #endif
+  @ObservationIgnored private var isStartingRecording = false
+  @ObservationIgnored private var isRotating = false
+  @ObservationIgnored private var isFinishing = false
+  @ObservationIgnored private var isHandlingInterruption = false
+  @ObservationIgnored private var isStoppingUnexpectedly = false
+
+  private var activeRecordingID: UUID? {
+    engine.currentRecordingID
+  }
 
   // MARK: - Lifecycle
 
   init() {
+    let store = WatchRecordingStore()
+    let recorder = WatchRecorder()
+    self.store = store
+    self.recorder = recorder
+    self.engine = WatchRecordingEngine(store: store, recorder: recorder)
     WKInterfaceDevice.current().isBatteryMonitoringEnabled = true
     notifications.configure()
     notifications.shouldPresentInForeground = { [weak self] in
@@ -81,13 +99,25 @@ final class WatchAppModel {
     connectivity.reachabilityHandler = { [weak self] reachable in
       self?.isReachable = reachable
     }
+    connectivity.transferFinishedHandler = { [weak self] metadata, error in
+      self?.handleTransferFinished(metadata, error: error)
+    }
+    recorder.onUnexpectedStop = { [weak self] _ in
+      Task { @MainActor in
+        self?.handleUnexpectedRecorderStop()
+      }
+    }
     observeInterruptions()
+    observeMediaServicesReset()
     recoverAfterLaunch()
   }
 
   deinit {
     if let interruptionObserver {
       NotificationCenter.default.removeObserver(interruptionObserver)
+    }
+    if let mediaResetObserver {
+      NotificationCenter.default.removeObserver(mediaResetObserver)
     }
   }
 
@@ -97,6 +127,17 @@ final class WatchAppModel {
       pendingQuickEntry = false
       startQuickEntry()
     }
+    #if DEBUG
+    if !didStartDebugRotationTest,
+       ProcessInfo.processInfo.arguments.contains("-watch-rotation-test") {
+      didStartDebugRotationTest = true
+      debugStartRotationTest()
+      Task { @MainActor [weak self] in
+        try? await Task.sleep(for: .seconds(8))
+        self?.finishRecording()
+      }
+    }
+    #endif
   }
 
   func handleURL(_ url: URL) {
@@ -106,6 +147,11 @@ final class WatchAppModel {
     } else {
       pendingQuickEntry = true
     }
+  }
+
+  /// Entry point for the Control Center / Smart Stack / Action Button App Intent.
+  func handleQuickRecordIntent() {
+    startQuickEntry()
   }
 
   // MARK: - Queries
@@ -147,71 +193,75 @@ final class WatchAppModel {
   }
 
   private func requestStart(quick: Bool, ignoringLowBattery: Bool) async {
-    guard !isRecording, screen != .saving else { return }
+    guard !isRecording, !isStartingRecording, screen != .saving else { return }
     if let incomplete = recordings.first(where: { !$0.isComplete && !$0.parts.isEmpty }) {
       restoreInterrupted(incomplete)
       return
     }
-    if !ignoringLowBattery, let percent = batteryPercent(), percent <= 20, !isCharging {
-      screen = .lowBattery(percent)
+    if !isCharging, let percent = batteryPercent() {
+      if percent <= 5 {
+        screen = .batteryTooLow(percent)
+        return
+      }
+      if !ignoringLowBattery, percent <= 20 {
+        screen = .lowBattery(percent)
+        return
+      }
+    }
+    guard hasEnoughStorageToStart() else {
+      screen = .storageLowBefore
+      return
+    }
+    isStartingRecording = true
+    defer { isStartingRecording = false }
+    let granted = await microphoneGranted()
+    guard granted else {
+      screen = .micUnavailable
+      return
+    }
+    if !isCharging, let percent = batteryPercent(), percent <= 5 {
+      screen = .batteryTooLow(percent)
       return
     }
     guard hasEnoughStorageToStart() else {
       screen = .storageLowBefore
       return
     }
-    let granted = await microphoneGranted()
-    guard granted else {
-      screen = .micUnavailable
-      return
-    }
     await notifications.ensureAuthorization()
+    guard !isRecording, screen != .saving else { return }
     beginNewRecording()
   }
 
   private func beginNewRecording() {
-    let id = UUID()
     let startedAt = Date()
-    let directory = store.directory(for: id)
     do {
       WKInterfaceDevice.current().play(.start)
-      _ = try recorder.start(recordingID: id, partIndex: 0, directory: directory)
-      let recording = WatchRecording(
-        id: id,
-        startedAt: startedAt,
-        title: "Apple Watchの録音",
-        parts: [],
-        isComplete: false,
-        savedOnWatchAt: nil,
-        savedOnPhoneAt: nil
-      )
-      try store.add(recording)
+      let id = try engine.startNewRecording(startedAt: startedAt)
       syncRecordings()
-      activeRecordingID = id
       #if DEBUG
       debugLog("WATCH_DEBUG started id=\(id.uuidString)")
       #endif
-      activePartIndex = 0
-      activePartStartedAt = startedAt
-      accumulatedDuration = 0
       elapsed = 0
       voiceLevel = 0
       nextReminderAt = 7_200
       reminderStage = 0
-      pendingFailedRecording = nil
       isRecording = true
       screen = .recording
       startTimer()
       notifications.scheduleTwoHourReminder(after: nextReminderAt)
+    } catch WatchRecordingEngineError.alreadyRecording {
+      return
     } catch {
-      recorder.stop()
-      try? store.remove(id: id)
+      recorder.deactivateSession()
       syncRecordings()
       screen = .micUnavailable
     }
   }
 
   private func microphoneGranted() async -> Bool {
+    #if DEBUG
+    if let override = debugMicPermissionOverride { return override }
+    #endif
     switch AVAudioApplication.shared.recordPermission {
     case .granted:
       return true
@@ -247,18 +297,32 @@ final class WatchAppModel {
   }
 
   private func tick() {
-    guard isRecording, recorder.isRecording else { return }
+    guard isRecording else { return }
+    guard recorder.isRecording else {
+      handleInterruptionBegan()
+      return
+    }
     let partTime = recorder.currentTime
     #if DEBUG
-    elapsed = debugElapsedOverride ?? (accumulatedDuration + partTime)
+    elapsed = debugElapsedOverride ?? (engine.accumulatedDuration + partTime)
     #else
-    elapsed = accumulatedDuration + partTime
+    elapsed = engine.accumulatedDuration + partTime
     #endif
     let raw = recorder.updateMeter()
     voiceLevel = voiceLevel * 0.72 + raw * 0.28
 
-    if partTime >= 900 {
-      rotatePart()
+    let rotationInterval: TimeInterval
+    #if DEBUG
+    rotationInterval = debugPartRotationInterval ?? 900
+    #else
+    rotationInterval = 900
+    #endif
+    if partTime >= rotationInterval, !isRotating {
+      isRotating = true
+      Task { @MainActor in
+        await self.rotatePart()
+        self.isRotating = false
+      }
       return
     }
     if elapsed >= nextReminderAt, screen != .longRecording {
@@ -272,41 +336,23 @@ final class WatchAppModel {
 
   // MARK: - Parts and rotation
 
-  private func rotatePart() {
-    guard isRecording, let id = activeRecordingID else { return }
-    let duration = recorder.stop()
-    isRecording = false
-    if duration > 0.05 {
-      appendPart(index: activePartIndex, startedAt: activePartStartedAt, duration: duration)
-    }
-    accumulatedDuration += max(0, duration)
-    activePartIndex += 1
-    activePartStartedAt = Date()
-    do {
-      _ = try recorder.start(recordingID: id, partIndex: activePartIndex, directory: store.directory(for: id))
+  private func rotatePart() async {
+    let outcome = await engine.rotatePart()
+    syncRecordings()
+    switch outcome {
+    case .rotated:
       isRecording = true
-    } catch {
-      finishAfterUnexpectedStop(showBattery: false)
-    }
-  }
-
-  private func appendPart(index: Int, startedAt: Date, duration: TimeInterval) {
-    guard let id = activeRecordingID, var recording = store.recording(id: id) ?? pendingFailedRecording else { return }
-    let part = WatchRecordingPart(
-      index: index,
-      startedAt: startedAt,
-      duration: duration,
-      fileName: String(format: "part-%03d.m4a", index)
-    )
-    recording.parts.removeAll { $0.index == index }
-    recording.parts.append(part)
-    recording.parts.sort { $0.index < $1.index }
-    pendingFailedRecording = recording
-    do {
-      try store.update(recording)
-      syncRecordings()
-    } catch {
-      // Keep the in-memory copy so "もう一度保存する" can retry writing it.
+      elapsed = engine.accumulatedDuration
+    case .failed:
+      stopTimer()
+      isRecording = false
+      elapsed = engine.accumulatedDuration
+      notifications.cancelTwoHourReminder()
+      screen = .interrupted
+      notifications.notifyInterruption()
+      #if DEBUG
+      debugLog("WATCH_DEBUG rotation-failed id=\(engine.currentRecordingID?.uuidString ?? "none")")
+      #endif
     }
   }
 
@@ -323,68 +369,49 @@ final class WatchAppModel {
   }
 
   func finishRecording() {
-    guard screen != .saving else { return }
+    guard screen != .saving, !isFinishing else { return }
+    isFinishing = true
+    Task { @MainActor in
+      await self.performFinishRecording()
+      self.isFinishing = false
+    }
+  }
+
+  private func performFinishRecording() async {
     if isRecording {
       stopTimer()
-      let duration = recorder.stop()
       isRecording = false
-      if duration > 0.05 {
-        appendPart(index: activePartIndex, startedAt: activePartStartedAt, duration: duration)
-      }
-      accumulatedDuration += max(0, duration)
-      elapsed = accumulatedDuration
     }
     notifications.cancelTwoHourReminder()
-
-    guard let id = activeRecordingID else {
+    let outcome = await engine.finishRecording()
+    elapsed = engine.accumulatedDuration
+    syncRecordings()
+    switch outcome {
+    case .noRecording, .discarded:
+      engine.clearActive()
       screen = .main
-      return
-    }
-    guard var recording = pendingFailedRecording ?? store.recording(id: id) else {
-      screen = .main
-      return
-    }
-    if recording.parts.isEmpty {
-      try? store.remove(id: id)
-      activeRecordingID = nil
-      pendingFailedRecording = nil
-      syncRecordings()
-      screen = .main
-      return
-    }
-    recording.isComplete = true
-    recording.savedOnWatchAt = Date()
-    pendingFailedRecording = recording
-    do {
-      try store.update(recording)
-      pendingFailedRecording = nil
-      syncRecordings()
-    } catch {
+    case .saved(let recording):
+      enqueueTransfer(recording)
+      beginSavingAnimation()
+    case .saveFailed:
       screen = .saveFailed
-      return
     }
-    enqueueTransfer(recording)
-    beginSavingAnimation()
   }
 
   func retrySave() {
-    guard let recording = pendingFailedRecording else {
-      finishRecording()
-      return
-    }
-    var completed = recording
-    completed.isComplete = true
-    completed.savedOnWatchAt = Date()
-    do {
-      try store.update(completed)
-      pendingFailedRecording = nil
-      syncRecordings()
-    } catch {
+    guard !isFinishing else { return }
+    let outcome = engine.retrySave()
+    syncRecordings()
+    switch outcome {
+    case .saved(let recording):
+      enqueueTransfer(recording)
+      beginSavingAnimation()
+    case .saveFailed:
       screen = .saveFailed
-      return
+    case .noRecording, .discarded:
+      engine.clearActive()
+      screen = .main
     }
-    enqueueTransfer(completed)
-    beginSavingAnimation()
   }
 
   private func beginSavingAnimation() {
@@ -402,8 +429,7 @@ final class WatchAppModel {
   }
 
   func closeSaved() {
-    activeRecordingID = nil
-    pendingFailedRecording = nil
+    engine.clearActive()
     screen = .main
     syncRecordings()
   }
@@ -439,26 +465,47 @@ final class WatchAppModel {
     }
   }
 
+  private func observeMediaServicesReset() {
+    mediaResetObserver = NotificationCenter.default.addObserver(
+      forName: AVAudioSession.mediaServicesWereResetNotification,
+      object: nil,
+      queue: .main
+    ) { [weak self] _ in
+      Task { @MainActor in
+        self?.handleInterruptionBegan()
+      }
+    }
+  }
+
+  private func handleUnexpectedRecorderStop() {
+    guard isRecording else { return }
+    handleInterruptionBegan()
+  }
+
   private func handleInterruptionBegan() {
-    guard isRecording, let id = activeRecordingID else { return }
+    guard isRecording, !isHandlingInterruption else { return }
+    isHandlingInterruption = true
+    Task { @MainActor in
+      await self.performInterruption()
+      self.isHandlingInterruption = false
+    }
+  }
+
+  private func performInterruption() async {
+    guard isRecording else { return }
+    let id = activeRecordingID
     #if DEBUG
-    debugLog("WATCH_DEBUG interrupted id=\(id.uuidString) elapsed=\(WatchFormat.elapsed(elapsed))")
+    if let id {
+      debugLog("WATCH_DEBUG interrupted id=\(id.uuidString) elapsed=\(WatchFormat.elapsed(elapsed))")
+    }
     #endif
     stopTimer()
-    let duration = recorder.stop()
     isRecording = false
-    if duration > 0.05 {
-      appendPart(index: activePartIndex, startedAt: activePartStartedAt, duration: duration)
-    }
-    accumulatedDuration += max(0, duration)
-    elapsed = accumulatedDuration
+    _ = await engine.interrupt()
+    elapsed = engine.accumulatedDuration
+    syncRecordings()
     notifications.cancelTwoHourReminder()
-    if let recording = store.recording(id: id), recording.parts.isEmpty {
-      // Nothing was finalized yet; keep the screen so the person can decide.
-      screen = .interrupted
-    } else {
-      screen = .interrupted
-    }
+    screen = .interrupted
     notifications.notifyInterruption()
   }
 
@@ -468,28 +515,25 @@ final class WatchAppModel {
       screen = .storageLowBefore
       return
     }
-    let existing = pendingFailedRecording ?? store.recording(id: id)
-    let nextIndex = (existing?.parts.map(\.index).max() ?? -1) + 1
-    accumulatedDuration = existing?.totalDuration ?? accumulatedDuration
     do {
       WKInterfaceDevice.current().play(.start)
-      _ = try recorder.start(recordingID: id, partIndex: nextIndex, directory: store.directory(for: id))
-      activePartIndex = nextIndex
-      activePartStartedAt = Date()
+      let started = try engine.resume(recordingID: id)
       isRecording = true
       #if DEBUG
-      debugLog("WATCH_DEBUG resumed id=\(id.uuidString) part=\(nextIndex)")
+      debugLog("WATCH_DEBUG resumed id=\(id.uuidString) part=\(started.index)")
       #endif
-      if nextReminderAt <= accumulatedDuration {
-        nextReminderAt = accumulatedDuration >= 7_200
-          ? (floor(accumulatedDuration / 3_600) + 1) * 3_600
+      let accumulated = engine.accumulatedDuration
+      if nextReminderAt <= accumulated {
+        nextReminderAt = accumulated >= 7_200
+          ? (floor(accumulated / 3_600) + 1) * 3_600
           : 7_200
       }
       screen = .recording
       startTimer()
-      notifications.scheduleTwoHourReminder(after: max(0, nextReminderAt - accumulatedDuration))
+      notifications.scheduleTwoHourReminder(after: max(0, nextReminderAt - accumulated))
     } catch {
-      screen = .micUnavailable
+      recorder.deactivateSession()
+      screen = .interrupted
     }
   }
 
@@ -517,7 +561,7 @@ final class WatchAppModel {
     guard isRecording else { return }
     #if DEBUG
     if let override = debugBatteryPercentOverride {
-      if override <= 5 { finishAfterUnexpectedStop(showBattery: true) }
+      if override <= 5 { stopUnexpectedly(showBattery: true) }
       return
     }
     #endif
@@ -525,51 +569,48 @@ final class WatchAppModel {
     let level = device.batteryLevel
     let state = device.batteryState
     guard level >= 0, level <= 0.05, state != .charging, state != .full else { return }
-    finishAfterUnexpectedStop(showBattery: true)
+    stopUnexpectedly(showBattery: true)
   }
 
-  private func finishAfterUnexpectedStop(showBattery: Bool) {
-    guard let id = activeRecordingID else { return }
-    if isRecording {
-      stopTimer()
-      let duration = recorder.stop()
-      isRecording = false
-      if duration > 0.05 {
-        appendPart(index: activePartIndex, startedAt: activePartStartedAt, duration: duration)
-      }
-      accumulatedDuration += max(0, duration)
-      elapsed = accumulatedDuration
+  private func stopUnexpectedly(showBattery: Bool) {
+    guard isRecording, !isStoppingUnexpectedly else { return }
+    isStoppingUnexpectedly = true
+    Task { @MainActor in
+      await self.performUnexpectedStop(showBattery: showBattery)
+      self.isStoppingUnexpectedly = false
     }
+  }
+
+  private func performUnexpectedStop(showBattery: Bool) async {
+    guard isRecording else { return }
+    stopTimer()
+    isRecording = false
     notifications.cancelTwoHourReminder()
-    guard var recording = pendingFailedRecording ?? store.recording(id: id), !recording.parts.isEmpty else {
-      screen = .main
-      return
-    }
-    recording.isComplete = true
-    recording.savedOnWatchAt = Date()
-    pendingFailedRecording = recording
-    do {
-      try store.update(recording)
-      pendingFailedRecording = nil
-      syncRecordings()
-    } catch {
+    let outcome = await engine.finishRecording()
+    elapsed = engine.accumulatedDuration
+    syncRecordings()
+    switch outcome {
+    case .saved(let recording):
+      enqueueTransfer(recording)
+      WKInterfaceDevice.current().play(.success)
+      if showBattery {
+        notifications.notifyBatteryStopped()
+        screen = .batteryStopped(recording.totalDuration)
+      } else {
+        screen = .storageStopped(recording.totalDuration)
+      }
+    case .saveFailed:
       screen = .saveFailed
-      return
-    }
-    enqueueTransfer(recording)
-    WKInterfaceDevice.current().play(.success)
-    if showBattery {
-      notifications.notifyBatteryStopped()
-      screen = .batteryStopped(recording.totalDuration)
-    } else {
-      screen = .storageStopped(recording.totalDuration)
+    case .noRecording, .discarded:
+      engine.clearActive()
+      screen = .main
     }
   }
 
   private func checkStorageDuringRecording() {
     guard isRecording else { return }
     if availableStorageBytes() < 5 * 1_024 * 1_024 {
-      finishAfterUnexpectedStop(showBattery: false)
+      stopUnexpectedly(showBattery: false)
     }
   }
 
@@ -578,6 +619,9 @@ final class WatchAppModel {
   }
 
   private func availableStorageBytes() -> Int64 {
+    #if DEBUG
+    if let override = debugStorageAvailableBytesOverride { return override }
+    #endif
     let url = URL(fileURLWithPath: NSHomeDirectory())
     if let values = try? url.resourceValues(forKeys: [.volumeAvailableCapacityKey]),
        let capacity = values.volumeAvailableCapacity {
@@ -603,15 +647,13 @@ final class WatchAppModel {
   }
 
   func closeBatteryStopped() {
-    activeRecordingID = nil
-    pendingFailedRecording = nil
+    engine.clearActive()
     screen = .main
     syncRecordings()
   }
 
   func closeStorageStopped() {
-    activeRecordingID = nil
-    pendingFailedRecording = nil
+    engine.clearActive()
     screen = .main
     syncRecordings()
   }
@@ -628,11 +670,21 @@ final class WatchAppModel {
     screen = .main
   }
 
+  func closeBatteryTooLow() {
+    screen = .main
+  }
+
   // MARK: - Transfer and recovery
 
   private func enqueueTransfer(_ recording: WatchRecording) {
     let directory = store.directory(for: recording.id)
     connectivity.enqueue(recording: recording, directory: directory)
+  }
+
+  private func handleTransferFinished(_ metadata: WatchFileMetadata, error: Error?) {
+    guard error == nil else { return }
+    engine.markPartDelivered(recordingID: metadata.recordingID, partIndex: metadata.partIndex)
+    syncRecordings()
   }
 
   /// Single handling path for the iPhone's "saved" acknowledgement. The
@@ -672,38 +724,79 @@ final class WatchAppModel {
   func debugResetOverrides() {
     debugBatteryPercentOverride = nil
     debugElapsedOverride = nil
+    debugPartRotationInterval = nil
+    debugStorageAvailableBytesOverride = nil
+    debugMicPermissionOverride = nil
     isDebugPanelPresented = false
+  }
+
+  private func resetDebugOverridesForTest() {
+    debugBatteryPercentOverride = nil
+    debugElapsedOverride = nil
+    debugPartRotationInterval = nil
+    debugStorageAvailableBytesOverride = nil
+    debugMicPermissionOverride = nil
   }
 
   func debugStartLowBatteryPrompt(percent: Int) {
+    resetDebugOverridesForTest()
     debugBatteryPercentOverride = percent
-    debugElapsedOverride = nil
     isDebugPanelPresented = false
   }
 
-  func debugStartBatteryStopTest() {
+  func debugStartBatteryTooLowPrompt() {
+    resetDebugOverridesForTest()
     debugBatteryPercentOverride = 5
-    debugElapsedOverride = 10
     isDebugPanelPresented = false
     Task { await requestStart(quick: false, ignoringLowBattery: true) }
   }
 
+  func debugStartBatteryStopTest() {
+    resetDebugOverridesForTest()
+    isDebugPanelPresented = false
+    Task {
+      await requestStart(quick: false, ignoringLowBattery: true)
+      try? await Task.sleep(for: .milliseconds(500))
+      self.debugBatteryPercentOverride = 5
+    }
+  }
+
   func debugStartLongRecordingTest() {
-    debugBatteryPercentOverride = nil
+    resetDebugOverridesForTest()
     debugElapsedOverride = 7_200
     isDebugPanelPresented = false
     Task { await requestStart(quick: false, ignoringLowBattery: true) }
   }
 
   func debugStartInterruptionTest() {
-    debugBatteryPercentOverride = nil
-    debugElapsedOverride = nil
+    resetDebugOverridesForTest()
     isDebugPanelPresented = false
     Task {
       await requestStart(quick: false, ignoringLowBattery: true)
       try? await Task.sleep(for: .milliseconds(800))
       self.handleInterruptionBegan()
     }
+  }
+
+  func debugStartRotationTest() {
+    resetDebugOverridesForTest()
+    debugPartRotationInterval = 2.0
+    isDebugPanelPresented = false
+    Task { await requestStart(quick: false, ignoringLowBattery: true) }
+  }
+
+  func debugShowStorageLowScreen() {
+    resetDebugOverridesForTest()
+    debugStorageAvailableBytesOverride = 10 * 1_024 * 1_024
+    isDebugPanelPresented = false
+    Task { await requestStart(quick: false, ignoringLowBattery: true) }
+  }
+
+  func debugShowMicDeniedScreen() {
+    resetDebugOverridesForTest()
+    debugMicPermissionOverride = false
+    isDebugPanelPresented = false
+    Task { await requestStart(quick: false, ignoringLowBattery: true) }
   }
 
   func debugSendSavedAcknowledgementForLatestUnsent() {
@@ -718,13 +811,16 @@ final class WatchAppModel {
 
   private func recoverAfterLaunch() {
     syncRecordings()
-    let incomplete = recordings.filter { !$0.isComplete }
-    if let latest = incomplete.first(where: { !$0.parts.isEmpty }) {
-      restoreInterrupted(latest)
+    if let incomplete = engine.recoverAfterLaunch() {
+      elapsed = incomplete.totalDuration
+      nextReminderAt = incomplete.totalDuration >= 7_200
+        ? (floor(incomplete.totalDuration / 3_600) + 1) * 3_600
+        : 7_200
+      reminderStage = 0
+      isRecording = false
+      screen = .interrupted
+      syncRecordings()
     } else {
-      for empty in incomplete where empty.parts.isEmpty {
-        try? store.remove(id: empty.id)
-      }
       syncRecordings()
     }
     for recording in recordings where recording.isComplete && recording.savedOnPhoneAt == nil && !recording.parts.isEmpty {
@@ -733,10 +829,8 @@ final class WatchAppModel {
   }
 
   private func restoreInterrupted(_ recording: WatchRecording) {
-    activeRecordingID = recording.id
-    accumulatedDuration = recording.totalDuration
+    engine.restoreInterrupted(recording)
     elapsed = recording.totalDuration
-    activePartIndex = (recording.parts.map(\.index).max() ?? -1) + 1
     nextReminderAt = recording.totalDuration >= 7_200
       ? (floor(recording.totalDuration / 3_600) + 1) * 3_600
       : 7_200

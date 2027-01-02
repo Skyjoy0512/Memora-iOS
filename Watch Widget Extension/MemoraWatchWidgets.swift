@@ -63,7 +63,7 @@ struct MemoraComplicationView: View {
 struct MemoraRecordControl: ControlWidget {
   var body: some ControlWidgetConfiguration {
     StaticControlConfiguration(kind: "app.bitrig.new.811eee03-bad9-4f5e-9d1d-d2820c1e93b4.watchkitapp.record") {
-      ControlWidgetButton(action: OpenURLIntent(WatchQuickEntry.url)) {
+      ControlWidgetButton(action: StartWatchRecordingIntent()) {
         Label("録音", systemImage: "mic.fill")
       }
     }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct WatchRootView: View {
-  @State private var model = WatchAppModel()
+  @State private var model = WatchAppRuntime.shared.model
   @Environment(\.isLuminanceReduced) private var luminanceReduced
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.scenePhase) private var scenePhase
@@ -61,6 +61,8 @@ struct WatchRootView: View {
       WatchMicUnavailableView(model: model, scale: scale)
     case .lowBattery(let percent):
       WatchLowBatteryView(model: model, scale: scale, percent: percent)
+    case .batteryTooLow(let percent):
+      WatchBatteryTooLowView(model: model, scale: scale, percent: percent)
     case .batteryStopped(let duration):
       WatchStoppedView(model: model, scale: scale, duration: duration, reason: .battery)
     case .storageLowBefore:
@@ -540,6 +542,36 @@ struct WatchLowBatteryView: View {
         }
         WatchActionButton(title: "やめる", kind: .secondary, scale: scale, compact: true) {
           model.cancelLowBatteryStart()
+        }
+      }
+      .padding(.horizontal, 12 * scale)
+      .padding(.bottom, 14 * scale)
+    }
+  }
+}
+
+struct WatchBatteryTooLowView: View {
+  let model: WatchAppModel
+  let scale: CGFloat
+  let percent: Int
+
+  var body: some View {
+    VStack(spacing: 0) {
+      Color.clear.frame(height: 22 * scale)
+      VStack(spacing: 5 * scale) {
+        WatchBatteryIllustration(targetLevel: 0.05, scale: scale)
+        Text("電池が残り\(percent)%です")
+          .watchFont(17, weight: .semibold, scale: scale, relativeTo: .title3)
+          .foregroundStyle(WatchPalette.textPrimary)
+          .monospacedDigit()
+          .multilineTextAlignment(.center)
+        Text("電池が残り少ないため、\n録音を始められません。\n充電してから、もう一度お試しください。")
+          .watchFont(13.5, scale: scale, relativeTo: .body)
+          .foregroundStyle(WatchPalette.textSecondary)
+          .multilineTextAlignment(.center)
+        Spacer(minLength: 0)
+        WatchActionButton(title: "閉じる", kind: .secondary, scale: scale, compact: true) {
+          model.closeBatteryTooLow()
         }
       }
       .padding(.horizontal, 12 * scale)

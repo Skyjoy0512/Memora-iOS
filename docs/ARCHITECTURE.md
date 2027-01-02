@@ -68,6 +68,32 @@ in `docs/QUALITY_TESTING.md`.
   only for stored-data compatibility (folder UI is text-only) and activity
   falls back to `createdAt`.
 
+## Apple Watch recordings
+
+- The Watch records AAC mono parts and sends them with WatchConnectivity
+  `transferFile`. Each part carries the recording id, part index/count, start
+  time, duration and final flag. The iPhone moves every received file
+  immediately into the dedicated `Application Support/Memora/WatchInbox`
+  folder (excluded from backup), never the open-in Inbox.
+- A recording is imported only after all of its parts arrive. Parts are joined
+  in order and passed to `importAudio` with the recording id as the note id,
+  the Watch start time, title `Apple Watchの録音`, source `appleWatch`, and no
+  screen change. A missing, unreadable or clearly short combined audio result
+  is a failure: the inbox files stay and no saved acknowledgement is sent.
+- The `savedAck` is queued only after the note is saved, persisted until the
+  WatchConnectivity session is active, and sent with `transferUserInfo`.
+  Processed recording ids are persisted in `WatchImportState.json`; a resent
+  recording (even after the note was deleted) is acknowledged and removed from
+  the inbox without importing it again. Failed recordings stay in the inbox
+  while later recordings continue.
+- The Watch deletes its audio only after receiving `savedAck`; its recording
+  folder is excluded from backup. An unreadable `index.json` is kept under an
+  `index.unreadable-*` name and playable audio folders are recovered on launch.
+- `importAudio` itself does not refuse imports because the iPhone is recording
+  or showing a team workspace; only the Watch import coordinator waits while
+  the iPhone is recording, locked, restoring, importing or showing a team
+  workspace.
+
 ## Model and rendering boundaries
 
 - `MemoraModel.swift` holds stored state, loading and derived indexes. New

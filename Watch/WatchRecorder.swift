@@ -3,26 +3,44 @@ import Foundation
 
 enum WatchRecorderError: Error {
   case cannotStart
+  case stoppedUnexpectedly
 }
 
 /// Records AAC mono at 64 kbps into one m4a file per part. A new part is
 /// started for every 15-minute rotation and every resume after an interruption,
-/// never by appending to an existing file.
-final class WatchRecorder {
+/// never by appending to or overwriting an existing file.
+final class WatchRecorder: NSObject, WatchAudioRecording, AVAudioRecorderDelegate {
   private var recorder: AVAudioRecorder?
-  private(set) var isRecording = false
+  private var preparedRecorder: AVAudioRecorder?
+  private var preparedStart: WatchRecorderStart?
+  /// Reflects the system recorder itself so a silent stop is noticed by the
+  /// UI timer even if no delegate callback arrives.
+  var isRecording: Bool { recorder?.isRecording == true }
   private(set) var currentURL: URL?
+  private var intentionalStop = false
+  var onUnexpectedStop: ((Error?) -> Void)?
 
   var currentTime: TimeInterval {
     recorder?.currentTime ?? 0
   }
 
   @discardableResult
-  func start(recordingID: UUID, partIndex: Int, directory: URL) throws -> URL {
+  func start(recordingID: UUID, partIndex: Int, directory: URL) throws -> WatchRecorderStart {
+    _ = try prepare(recordingID: recordingID, partIndex: partIndex, directory: directory)
+    return try startPrepared()
+  }
+
+  /// Creates and prepares the next part without starting it, so a rotation can
+  /// switch files with as little gap as possible.
+  @discardableResult
+  func prepare(recordingID: UUID, partIndex: Int, directory: URL) throws -> WatchRecorderStart {
     try configureSession()
-    let url = directory.appendingPathComponent(String(format: "part-%03d.m4a", partIndex))
-    if FileManager.default.fileExists(atPath: url.path) {
-      try? FileManager.default.removeItem(at: url)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    var index = max(0, partIndex)
+    var url = directory.appendingPathComponent(String(format: "part-%03d.m4a", index))
+    while FileManager.default.fileExists(atPath: url.path) {
+      index += 1
+      url = directory.appendingPathComponent(String(format: "part-%03d.m4a", index))
     }
     let settings: [String: Any] = [
       AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
@@ -32,27 +50,45 @@ final class WatchRecorder {
       AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue,
     ]
     let newRecorder = try AVAudioRecorder(url: url, settings: settings)
+    newRecorder.delegate = self
     newRecorder.isMeteringEnabled = true
-    guard newRecorder.prepareToRecord(), newRecorder.record() else {
+    guard newRecorder.prepareToRecord() else {
       throw WatchRecorderError.cannotStart
     }
-    recorder = newRecorder
-    currentURL = url
-    isRecording = true
-    return url
+    preparedRecorder = newRecorder
+    preparedStart = WatchRecorderStart(index: index, url: url)
+    return WatchRecorderStart(index: index, url: url)
   }
 
   @discardableResult
-  func stop() -> TimeInterval {
-    guard let recorder else { return 0 }
-    let duration = recorder.currentTime
-    recorder.stop()
-    self.recorder = nil
-    isRecording = false
-    return duration
+  func startPrepared() throws -> WatchRecorderStart {
+    guard let preparedRecorder, let preparedStart else {
+      throw WatchRecorderError.cannotStart
+    }
+    guard preparedRecorder.record() else {
+      self.preparedRecorder = nil
+      self.preparedStart = nil
+      throw WatchRecorderError.cannotStart
+    }
+    intentionalStop = false
+    recorder = preparedRecorder
+    currentURL = preparedStart.url
+    self.preparedRecorder = nil
+    self.preparedStart = nil
+    return preparedStart
   }
 
-  /// Returns the normalized input level (0...1) for the voice ring.
+  /// Stops the recorder and returns the part file URL, even if the system had
+  /// already stopped the recorder before this call.
+  func stop() -> URL? {
+    let url = currentURL
+    intentionalStop = true
+    recorder?.stop()
+    recorder = nil
+    currentURL = nil
+    return url
+  }
+
   func updateMeter() -> Double {
     guard let recorder, recorder.isRecording else { return 0 }
     recorder.updateMeters()
@@ -61,9 +97,30 @@ final class WatchRecorder {
     return max(0, min(1, (decibels + 50) / 50))
   }
 
+  func deactivateSession() {
+    try? AVAudioSession.sharedInstance().setActive(false, options: [])
+  }
+
   private func configureSession() throws {
     let session = AVAudioSession.sharedInstance()
     try session.setCategory(.playAndRecord, mode: .default, options: [.mixWithOthers])
     try session.setActive(true)
+  }
+
+  // MARK: - AVAudioRecorderDelegate
+
+  func audioRecorderDidFinishRecording(_ recorder: AVAudioRecorder, successfully flag: Bool) {
+    guard !intentionalStop, recorder === self.recorder else { return }
+    let error: Error? = flag ? nil : WatchRecorderError.stoppedUnexpectedly
+    DispatchQueue.main.async { [weak self] in
+      self?.onUnexpectedStop?(error)
+    }
+  }
+
+  func audioRecorderEncodeErrorDidOccur(_ recorder: AVAudioRecorder, error: Error?) {
+    guard !intentionalStop, recorder === self.recorder else { return }
+    DispatchQueue.main.async { [weak self] in
+      self?.onUnexpectedStop?(error ?? WatchRecorderError.stoppedUnexpectedly)
+    }
   }
 }

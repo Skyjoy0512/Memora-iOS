@@ -42,7 +42,7 @@ final class MemoraAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificati
     // entries and any log files already written are kept and still imported.
     model.startWatchAudioImport()
     #if DEBUG
-    watchImportDebugTimer = WatchImportDebugFixture.startWatcher(on: model)
+    watchImportDebugTimer = WatchImportDebugFixture.startWatcherIfRequested(on: model)
     #endif
     model.summaryBackgroundScheduler.registerContinuedProcessing()
     BGTaskScheduler.shared.register(forTaskWithIdentifier: MemoraModel.backgroundSummaryTaskID, using: .main) { [model] task in

@@ -14,6 +14,11 @@ extension MemoraModel {
       .appendingPathComponent("WatchImportState.json")
   }
 
+  static var watchPendingAcksURL: URL {
+    watchInboxDirectory.deletingLastPathComponent()
+      .appendingPathComponent("WatchPendingAcks.json")
+  }
+
   /// Starts the WatchConnectivity receiver and the inbox coordinator once.
   func startWatchAudioImport() {
     guard watchAudioImportCoordinator == nil else { return }
@@ -31,9 +36,14 @@ extension MemoraModel {
     }
     watchAudioImportCoordinator = coordinator
 
-    let connectivity = PhoneWatchConnectivity()
-    connectivity.onReceiveFile = { [weak coordinator] url, metadata in
-      coordinator?.receiveWatchAudioFile(at: url, metadata: metadata)
+    let connectivity = PhoneWatchConnectivity(
+      onReceiveFile: { [weak coordinator] url, metadata in
+        coordinator?.receiveWatchAudioFile(at: url, metadata: metadata)
+      },
+      ackQueueFileURL: Self.watchPendingAcksURL
+    )
+    connectivity.onCompanionStateChange = { [weak self] availability in
+      self?.watchCompanionAvailability = availability
     }
     watchConnectivity = connectivity
     watchLastReceivedAt = coordinator.lastReceivedAt

@@ -6,7 +6,10 @@ extension MemoraModel {
     guard let context, context.isCurrent(in: self), !isImporting else { return nil }
     isImporting = true
     importErrorMessage = nil
-    defer { isImporting = false }
+    defer {
+      isImporting = false
+      Task { await processPendingWatchAudioImports() }
+    }
     do {
       guard let ids = try await importInformationSources(url, context: context), let id = ids.first else {
         importErrorMessage = persistenceFailureMessage ?? "資料を保存できませんでした。もう一度追加してください。"

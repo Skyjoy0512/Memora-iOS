@@ -33,14 +33,12 @@ struct ExternalRecorderSettingsView: View {
       }
       Section {
         watchInfoRow(
-          title: "Watchの録音を受け取れます",
-          detail: watchLastReceivedText
+          title: watchCompanionTitle,
+          detail: watchCompanionDetail
         )
         watchInfoRow(
           title: "取り込み待ち \(model.watchPendingImportCount)件",
-          detail: model.watchPendingImportCount > 0
-            ? "このiPhoneの録音が終わると取り込みます。"
-            : "Watchで録音した音声は、届きしだい取り込みます。"
+          detail: watchPendingDetail
         )
       } header: {
         MemoraFormHeader {
@@ -226,6 +224,52 @@ struct ExternalRecorderSettingsView: View {
   private var watchLastReceivedText: String {
     guard let date = model.watchLastReceivedAt else { return "まだ受け取っていません" }
     return "最後の受け取り \(Self.watchReceivedFormatter.string(from: date))"
+  }
+
+  private var watchCompanionTitle: String {
+    switch model.watchCompanionAvailability {
+    case .checking:
+      "Watchの接続を確認しています"
+    case .unavailable:
+      "Watchの録音を受け取れません"
+    case .notPaired:
+      "Apple Watchとペアリングされていません"
+    case .notInstalled:
+      "WatchにMemoraが入っていません"
+    case .ready:
+      "Watchの録音を受け取れます"
+    }
+  }
+
+  private var watchCompanionDetail: String {
+    switch model.watchCompanionAvailability {
+    case .checking:
+      "しばらくお待ちください。"
+    case .unavailable:
+      "このiPhoneではWatchと接続できません。"
+    case .notPaired:
+      "Apple Watchアプリの「Watch」からペアリングしてください。"
+    case .notInstalled:
+      "Apple Watchアプリの「Watch」からMemoraをインストールしてください。"
+    case .ready:
+      watchLastReceivedText
+    }
+  }
+
+  private var watchPendingDetail: String {
+    guard model.watchPendingImportCount > 0 else {
+      return "Watchで録音した音声は、届きしだい取り込みます。"
+    }
+    switch model.watchPendingImportReason {
+    case .recordingInProgress:
+      return "このiPhoneの録音が終わると取り込みます。"
+    case .waitingForParts:
+      return "続きのファイルが届くのを待っています。"
+    case .unreadable:
+      return "読み込めない音声があります。Watchからもう一度送ってください。"
+    case .waiting, .none:
+      return "取り込みの準備ができると取り込みます。"
+    }
   }
 
   private func watchInfoRow(title: String, detail: String) -> some View {
