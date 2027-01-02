@@ -203,8 +203,11 @@ in `docs/QUALITY_TESTING.md`.
   requests.
 - Recording never fills in sample content or silently re-records. When no
   engine can run, keep audio and show the failure with retry. Voice input is
-  refused while a recording owns audio. Interrupted recording audio is recovered
-  as its own record.
+  refused while a recording owns audio. Voice input in Ask AI and Journal always
+  requires on-device recognition: unsupported devices stop before requesting
+  permissions or starting the microphone and show the on-device guidance
+  instead of falling back to a server or mentioning internet connectivity.
+  Interrupted recording audio is recovered as its own record.
 - Community publishing is unavailable until `MemoraMarketplaceURL` and
   `MemoraFirebaseAPIKey` are configured/deployed. Never fabricate posts/counts.
   Shared definitions never grant tool permissions or include meeting/chat data.
