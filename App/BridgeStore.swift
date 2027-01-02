@@ -212,14 +212,14 @@ final class BridgeStore {
       publishReportedLimits(value)
       let settingsStore = BridgeShareSettingsStore.shared
       let current = settingsStore.settings
-      if current.pendingRemoval && !current.isEnabled {
+      if current.pendingRemoval {
         let result: BridgeMirrorStatus = try await client.send(
           path: "/v1/mirror/disable", method: "POST", token: token,
           body: ["revision": current.policyRevision]
         )
         settingsStore.confirmRemoval(serverRevision: result.policyRevision ?? current.policyRevision)
         updateMirror(result)
-      } else if current.isEnabled && current.pendingRevocation {
+      } else if current.isEnabled && current.folderSelection != .none && current.pendingRevocation {
         let result: BridgeMirrorStatus = try await client.send(
           path: "/v1/mirror/disable", method: "POST", token: token,
           body: ["revision": current.policyRevision]
@@ -334,7 +334,7 @@ final class BridgeStore {
     for _ in 0..<6 {
       let store = BridgeShareSettingsStore.shared
       let settings = store.settings
-      if !settings.isEnabled {
+      if !settings.isEnabled || settings.folderSelection == .none {
         if settings.pendingRemoval {
           let result = try await disableSharing(revision: settings.policyRevision, refreshAfter: false)
           store.confirmRemoval(serverRevision: result.policyRevision ?? settings.policyRevision)
@@ -343,6 +343,9 @@ final class BridgeStore {
         return
       }
       do {
+        if store.settings.folderSelection == .none || !store.settings.isEnabled {
+          continue
+        }
         if store.settings.pendingRevocation {
           clearManifest()
           let current = store.settings

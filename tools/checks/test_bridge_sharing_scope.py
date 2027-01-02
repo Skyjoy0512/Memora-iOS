@@ -14,6 +14,11 @@ class BridgeSharingScopeChecks(unittest.TestCase):
         self.assertIn("var pendingRemoval = false", source)
         self.assertIn("var pendingRevocation = false", source)
         self.assertIn("var pendingSync = false", source)
+        self.assertIn("enum FolderSelection", source)
+        self.assertIn("var folderSelection: FolderSelection = .none", source)
+        self.assertIn("folderSelection.rawValue", source)
+        self.assertIn("folderSelection != .none", source)
+        self.assertIn("pendingRemoval = true", source)
         self.assertIn("policyRevision &+ 1", source)
         self.assertIn("policyFingerprint", source)
 
@@ -40,10 +45,16 @@ class BridgeSharingScopeChecks(unittest.TestCase):
 
     def test_tasks_are_scoped_and_sensitive_tasks_excluded(self):
         source = (APP / "BridgeMemorySnapshot.swift").read_text()
-        self.assertIn("task.privacy?.classification == .sensitive", source)
+        self.assertIn("privacy.classification != .sensitive && RecordAccessPolicy.allows(privacy, purpose: .cloudAI)", source)
         self.assertIn("SampleContent.isSample(task: task)", source)
         self.assertIn("meetingIDs.contains(meetingID)", source)
-        self.assertIn("person.effectivePrivacy.classification != .sensitive", source)
+        self.assertIn("allowedPerson(person)", source)
+        self.assertIn("allowedMeeting(meeting)", source)
+        self.assertIn("allowedSource(source)", source)
+        self.assertIn("allowedDocument(document)", source)
+        self.assertIn("documentEffectivePrivacy(document)", source)
+        self.assertIn("case .none: return false", source)
+        self.assertIn("case .all: return true", source)
 
     def test_snapshot_carries_the_share_policy(self):
         source = (APP / "BridgeMemorySnapshot.swift").read_text()

@@ -2,6 +2,12 @@ import Foundation
 import Observation
 
 struct BridgeShareSettings: Codable, Hashable, Sendable {
+  enum FolderSelection: String, Codable, Sendable {
+    case none
+    case all
+    case selected
+  }
+
   var isEnabled = false
   var includeTranscripts = true
   var includeSummaries = true
@@ -11,6 +17,9 @@ struct BridgeShareSettings: Codable, Hashable, Sendable {
   var includeDocuments = false
   var includePeople = false
   var folderIDs: [UUID] = []
+  /// Unselected, all folders, or the explicit folder list. An empty list used
+  /// to mean all folders; it now means unselected until the person chooses.
+  var folderSelection: FolderSelection = .none
   /// A policy revision orders share-policy changes so an older sync cannot
   /// re-enable sharing after the person stopped or narrowed it.
   var policyRevision = 1
@@ -27,7 +36,7 @@ struct BridgeShareSettings: Codable, Hashable, Sendable {
 
   private enum CodingKeys: String, CodingKey {
     case isEnabled, includeTranscripts, includeSummaries, includeNotes, includeKnowledge
-    case includeTasks, includeDocuments, includePeople, folderIDs, policyRevision
+    case includeTasks, includeDocuments, includePeople, folderIDs, folderSelection, policyRevision
     case pendingRemoval, pendingRevocation, pendingSync, lastSyncedDigest
   }
 
@@ -42,11 +51,29 @@ struct BridgeShareSettings: Codable, Hashable, Sendable {
     includeDocuments = try values.decodeIfPresent(Bool.self, forKey: .includeDocuments) ?? false
     includePeople = try values.decodeIfPresent(Bool.self, forKey: .includePeople) ?? false
     folderIDs = try values.decodeIfPresent([UUID].self, forKey: .folderIDs) ?? []
-    policyRevision = try values.decodeIfPresent(Int.self, forKey: .policyRevision) ?? 1
+    let hadSelection = values.contains(.folderSelection)
+    let savedRevision = try values.decodeIfPresent(Int.self, forKey: .policyRevision) ?? 1
+    policyRevision = savedRevision
     pendingRemoval = try values.decodeIfPresent(Bool.self, forKey: .pendingRemoval) ?? false
     pendingRevocation = try values.decodeIfPresent(Bool.self, forKey: .pendingRevocation) ?? false
     pendingSync = try values.decodeIfPresent(Bool.self, forKey: .pendingSync) ?? false
     lastSyncedDigest = try values.decodeIfPresent(String.self, forKey: .lastSyncedDigest)
+    if hadSelection {
+      folderSelection = try values.decodeIfPresent(FolderSelection.self, forKey: .folderSelection) ?? .none
+    } else {
+      // Old empty folderIDs meant every folder. Treat that as unselected so a
+      // saved broad share is revoked instead of silently staying broad.
+      folderSelection = folderIDs.isEmpty ? .none : .selected
+    }
+    if folderSelection == .selected && folderIDs.isEmpty { folderSelection = .none }
+    if folderSelection != .selected { folderIDs = [] }
+    if !hadSelection && isEnabled && folderSelection == .none {
+      pendingRemoval = true
+      pendingRevocation = false
+      pendingSync = false
+      lastSyncedDigest = nil
+      policyRevision = max(1, savedRevision &+ 1)
+    }
   }
 
   /// Every access-control field is part of the policy. Presentation flags,
@@ -62,6 +89,7 @@ struct BridgeShareSettings: Codable, Hashable, Sendable {
       includeTasks ? "1" : "0",
       includeDocuments ? "1" : "0",
       includePeople ? "1" : "0",
+      folderSelection.rawValue,
       folders
     ].joined(separator: "|")
   }
@@ -84,7 +112,7 @@ final class BridgeShareSettingsStore {
       var next = settings
       next.policyRevision = max(1, oldValue.policyRevision &+ 1)
       next.lastSyncedDigest = nil
-      if next.isEnabled {
+      if next.isEnabled && next.folderSelection != .none {
         next.pendingRemoval = false
         next.pendingRevocation = true
         next.pendingSync = true
@@ -110,6 +138,8 @@ final class BridgeShareSettingsStore {
   func update(_ change: (inout BridgeShareSettings) -> Void) {
     var next = settings
     change(&next)
+    if next.folderSelection == .selected && next.folderIDs.isEmpty { next.folderSelection = .none }
+    if next.folderSelection != .selected { next.folderIDs = [] }
     settings = next
   }
 
@@ -127,7 +157,7 @@ final class BridgeShareSettingsStore {
   /// needs a strictly newer revision so the revoked state cannot be replayed.
   func confirmRevocation(serverRevision: Int) {
     var next = settings
-    if next.isEnabled {
+    if next.isEnabled && next.folderSelection != .none {
       next.policyRevision = max(next.policyRevision, serverRevision) &+ 1
       next.pendingRevocation = false
       next.pendingSync = true
@@ -156,7 +186,7 @@ final class BridgeShareSettingsStore {
   }
 
   func markSyncFailed() {
-    guard settings.isEnabled else { return }
+    guard settings.isEnabled, settings.folderSelection != .none else { return }
     var next = settings
     next.pendingSync = true
     assign(next)
@@ -165,7 +195,7 @@ final class BridgeShareSettingsStore {
   /// Source deletion, replacement or a privacy change alters the snapshot.
   /// Treat it exactly like a narrowed share policy: revoke first, then rebuild.
   func requestContentPolicyRefresh() {
-    guard settings.isEnabled else { return }
+    guard settings.isEnabled, settings.folderSelection != .none else { return }
     var next = settings
     next.policyRevision = max(1, next.policyRevision &+ 1)
     next.pendingRemoval = false
@@ -179,9 +209,13 @@ final class BridgeShareSettingsStore {
     var next = settings
     next.policyRevision = max(next.policyRevision, max(0, serverRevision) + 1)
     next.pendingRemoval = false
-    if next.isEnabled {
+    if next.isEnabled && next.folderSelection != .none {
       next.pendingRevocation = true
       next.pendingSync = true
+    } else if next.isEnabled {
+      next.pendingRemoval = true
+      next.pendingRevocation = false
+      next.pendingSync = false
     }
     next.lastSyncedDigest = nil
     assign(next)
@@ -190,7 +224,7 @@ final class BridgeShareSettingsStore {
   func connectionDidChange() {
     var next = settings
     next.lastSyncedDigest = nil
-    if next.isEnabled {
+    if next.isEnabled && next.folderSelection != .none {
       next.policyRevision = max(1, next.policyRevision &+ 1)
       next.pendingRemoval = false
       next.pendingRevocation = true

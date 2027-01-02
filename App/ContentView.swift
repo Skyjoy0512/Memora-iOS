@@ -135,6 +135,8 @@ struct ContentView: View {
       case "bridge-sync":
         BridgeShareSettingsStore.shared.update {
           $0.isEnabled = true
+          $0.folderSelection = .all
+          $0.folderIDs = []
           $0.includeSummaries = true
           $0.includeTranscripts = true
         }

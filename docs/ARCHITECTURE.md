@@ -117,12 +117,20 @@ in `docs/QUALITY_TESTING.md`.
   Anthropic API key; subscription OAuth tokens are never reused. OpenCode runs
   with `--standalone` and deny-by-default permissions.
 - External AI memory is off by default. `BridgeSharingView` selects data types
-  and folders; audio, photos, API keys, conversations, location and `sensitive`
-  records are never included. Sharing settings are access control: the policy
-  fingerprint/revision drives revocation, pending disable and rebuild. The
-  Bridge copy is not a source of truth; edits remain on iPhone. MCP is read-only
-  and returns `not_found` for expired/disabled mirrors or anything not explicitly
-  mirrored.
+  and folders; `folderSelection` keeps unselected, all folders and an explicit
+  folder list as separate states, and only an explicit choice shares anything
+  (an old enabled setting with an empty folder list migrates to unselected and
+  requests removal of the Mac copy). Audio, photos, API keys, conversations,
+  location and `sensitive` records are never included. Meetings, sources,
+  documents, tasks, people, decisions and evidence are included only when the
+  existing `RecordAccessPolicy` cloudAI decision allows them (unknown and
+  cloudAI-off records are excluded); documents without their own privacy follow
+  their origin records and are excluded when no origin can be resolved. Sharing
+  settings are access control: the policy fingerprint/revision drives
+  revocation, pending disable and rebuild, and revoking a record's permission
+  or changing its classification removes it on the next sync. The Bridge copy
+  is not a source of truth; edits remain on iPhone. MCP is read-only and returns
+  `not_found` for expired/disabled mirrors or anything not explicitly mirrored.
 - Cloud agent tools are read-only unless approved through the approval card;
   declined actions are reported to the model. On-device/compact contexts get
   bounded, locally prepared excerpts and never gain permissions from attachment
