@@ -39,8 +39,11 @@ enum WeeklyBackupFiles {
   static func copyAndPrune(package: URL, folder: URL, name: String) throws -> URL {
     try Task.checkCancellation()
     let manager = FileManager.default
-    // Only leftovers made by this app's own interrupted copies are removed.
-    removePartialCopies(in: folder)
+    // Only leftovers made by this app's own interrupted copies are removed, and
+    // only while the ownership ledger is readable.
+    if WeeklyBackupLedger.recordedNames() != nil {
+      removePartialCopies(in: folder)
+    }
     var destination = folder.appendingPathComponent(name, isDirectory: true)
     if manager.fileExists(atPath: destination.path) {
       destination = folder.appendingPathComponent(name + "-" + UUID().uuidString.prefix(8), isDirectory: true)
@@ -54,21 +57,26 @@ enum WeeklyBackupFiles {
       try? manager.removeItem(at: partial)
       throw error
     }
+    WeeklyBackupLedger.record(destination.lastPathComponent)
     prune(in: folder)
     return destination
   }
 
-  /// Keeps the newest three completed automatic backup packages created by
-  /// Memora, removes this app's own leftover partial copies, and leaves every
-  /// other file or folder in the chosen destination untouched.
+  /// Keeps the newest three completed automatic backup packages recorded by
+  /// this iPhone, removes this app's own leftover partial copies, and leaves
+  /// every unrecorded file or folder in the chosen destination untouched.
+  /// An unreadable ownership ledger means nothing is deleted.
   static func prune(in folder: URL) {
+    guard let recorded = WeeklyBackupLedger.recordedNames() else { return }
     removePartialCopies(in: folder)
+    let recordedSet = Set(recorded)
     let keys: [URLResourceKey] = [.isDirectoryKey, .contentModificationDateKey]
     guard let entries = try? FileManager.default.contentsOfDirectory(
       at: folder, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles]) else { return }
     let backups = entries.filter {
       let name = $0.lastPathComponent
-      return name.hasPrefix(prefix) && !name.hasPrefix(partialPrefix)
+      guard recordedSet.contains(name), name.hasPrefix(prefix), !name.hasPrefix(partialPrefix) else { return false }
+      return (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
     }
       .sorted { lhs, rhs in
         let left = (try? lhs.resourceValues(forKeys: Set(keys)).contentModificationDate) ?? .distantPast

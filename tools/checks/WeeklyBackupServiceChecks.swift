@@ -14,10 +14,17 @@ enum WeeklyBackupServiceChecks {
                 BackupPreferences.weeklyFolderNameKey, marker]
     for key in keys { defaults.removeObject(forKey: key) }
     KeychainStore.reset()
+    let ledgerRoot = fm.temporaryDirectory.appendingPathComponent("weekly-ledger-" + UUID().uuidString)
+    try fm.createDirectory(at: ledgerRoot, withIntermediateDirectories: true)
+    let ledgerStore = LocalStore(fileURL: ledgerRoot.appendingPathComponent("ledger.sqlite"))
+    try ledgerStore.prepare()
+    let previousLedger = WeeklyBackupLedger.store
+    WeeklyBackupLedger.store = ledgerStore
     defer {
       for key in keys { defaults.removeObject(forKey: key) }
       KeychainStore.reset()
-      ProtectedDataGate.isAvailable = true
+      WeeklyBackupLedger.store = previousLedger
+      try? fm.removeItem(at: ledgerRoot)
     }
 
     // Password marker: explicit save sets it, pre-marker Keychain passwords are
@@ -44,9 +51,12 @@ enum WeeklyBackupServiceChecks {
     defer { try? fm.removeItem(at: root) }
     let folder = root.appendingPathComponent("destination", isDirectory: true)
     try fm.createDirectory(at: folder, withIntermediateDirectories: true)
-    let package = root.appendingPathComponent("package", isDirectory: true)
-    try fm.createDirectory(at: package, withIntermediateDirectories: true)
-    try Data("manifest".utf8).write(to: package.appendingPathComponent("manifest.json"))
+    func makePackage() throws -> URL {
+      let package = root.appendingPathComponent("package-" + UUID().uuidString, isDirectory: true)
+      try fm.createDirectory(at: package, withIntermediateDirectories: true)
+      try Data("manifest".utf8).write(to: package.appendingPathComponent("manifest.json"))
+      return package
+    }
     try WeeklyBackupService.saveBookmark(for: folder)
     defaults.set(true, forKey: BackupPreferences.weeklyEnabledKey)
 
@@ -111,7 +121,7 @@ enum WeeklyBackupServiceChecks {
     let workingModel = MemoraModel(isEmpty: false)
     workingModel.makeBackupPackageHandler = { password in
       receivedPassword = password
-      return package
+      return try makePackage()
     }
     clearRunState()
     let exportResult = await WeeklyBackupService.exportIfDue(model: workingModel, force: true)
@@ -119,8 +129,27 @@ enum WeeklyBackupServiceChecks {
     precondition(receivedPassword == "weekly-pass-123")
     precondition(BackupPreferences.date(forKey: BackupPreferences.lastAutoExportAtKey) != nil)
     let exported = try backupNames()
-    precondition(exported.filter { $0.hasPrefix(WeeklyBackupFiles.prefix) }.count == 3)
+    precondition(exported.filter { $0.hasPrefix(WeeklyBackupFiles.prefix) }.count == 4,
+                 "unrecorded backups must remain alongside the new recorded backup")
     precondition(exported.contains("notes.txt"))
+
+    // Four exports into a folder with three backups from another iPhone keep
+    // all three foreign backups while retaining only the newest three of ours.
+    try ledgerStore.remove(WeeklyBackupLedger.storeKey)
+    try seedThreeBackups()
+    let foreign = try backupNames().filter { $0.hasPrefix(WeeklyBackupFiles.prefix) }
+    precondition(foreign.count == 3)
+    for _ in 0..<4 {
+      clearRunState()
+      let result = await WeeklyBackupService.exportIfDue(model: workingModel, force: true)
+      precondition(result)
+    }
+    let afterFour = try backupNames()
+    for name in foreign {
+      precondition(afterFour.contains(name), "foreign backup \(name) was removed")
+    }
+    let own = afterFour.filter { $0.hasPrefix(WeeklyBackupFiles.prefix) && !foreign.contains($0) }
+    precondition(own.count == 3, "this iPhone should retain exactly three recorded backups")
 
     // Expiration cancels the active export before any destination file appears.
     precondition(WeeklyBackupService.savePassword(nil))
@@ -131,7 +160,7 @@ enum WeeklyBackupServiceChecks {
     expiringModel.makeBackupPackageHandler = { _ in
       await gate.wait()
       try Task.checkCancellation()
-      return package
+      return try makePackage()
     }
     clearRunState()
     let exportTask = Task { await WeeklyBackupService.exportIfDue(model: expiringModel, force: true) }
@@ -199,10 +228,6 @@ enum KeychainStore {
     if let value, !value.isEmpty { storage[key] = value } else { storage.removeValue(forKey: key) }
     return true
   }
-}
-
-@MainActor enum ProtectedDataGate {
-  nonisolated(unsafe) static var isAvailable = true
 }
 
 enum BackupPackage {

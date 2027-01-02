@@ -13,7 +13,7 @@ method = method.replace('try BackupPackage.write(', 'try await TeamSharePackageW
 materialize = source[source.index('  private func materializePendingLegacyPhotos('):source.index('  /// True when a restore')]
 Path(sys.argv[1]).write_text('import Foundation\nextension TeamShareModelFixture {\n' + materialize + method + '}\n')
 PY
-swiftc App/MemoraErrorMessage.swift App/BackupPreferences.swift App/BackupSchedulePolicy.swift tools/checks/BackupScheduleChecks.swift -o "$check_dir/schedule"
+swiftc App/MemoraErrorMessage.swift App/LocalStore.swift App/BackupPreferences.swift App/BackupSchedulePolicy.swift App/WeeklyBackupLedger.swift tools/checks/BackupScheduleChecks.swift -lsqlite3 -o "$check_dir/schedule"
 "$check_dir/schedule"
 swiftc App/MemoraErrorMessage.swift App/TemplateSummary.swift App/SummaryPresentation.swift App/SummaryView.swift App/SummaryViewKind.swift App/SummarySection.swift App/SummaryEvidence.swift App/SummaryEvidenceLink.swift App/GeneratedSummaryEvidence.swift App/SummaryPreferences.swift App/SummaryProcessingMode.swift App/SummaryKnowledge.swift App/SummaryModeClassifier.swift App/SummaryModeBreadcrumb.swift App/RecordingAudioPart.swift App/RecordingAudioManifest.swift App/LibraryVisibility.swift App/Meeting.swift App/MeetingSource.swift App/MeetingStatus.swift App/RecordingMarker.swift App/TranscriptSegment.swift App/SpeakerIdentificationStatus.swift \
   App/SourceSummaryOptions.swift App/SummaryLength.swift App/SummaryEngineChoice.swift App/AIAttachmentCitation.swift Shared/MemoraIcon.swift App/LocalStore.swift App/AIMemory.swift App/AIMemory+Editing.swift \
