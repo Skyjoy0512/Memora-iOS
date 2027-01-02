@@ -61,7 +61,16 @@ in `docs/QUALITY_TESTING.md`.
   iPhone's backup. If the ledger is unreadable, nothing is deleted, and Settings
   says 「以前のバックアップや別のiPhoneのバックアップは、自動では消しません」.
   Background expiration cancels the active export and calls `setTaskCompleted`
-  once. A restore that succeeds from the password sheet reports success only
+  once. Manual export (including the protected-store recovery export) and restore
+  work set `UIApplication.shared.isIdleTimerDisabled` only while the actual
+  package or restore processing runs, restore the previous value on success,
+  failure or cancellation, and do not hold it during password entry. If the
+  person locks the iPhone and processing fails, the UI shows
+  「画面がロックされたため止まりました。ロックを解除して、もう一度お試しください。」
+  and existing records or backups are left unchanged; unfinished copies are
+  removed. A weekly backup that fails because of a lock does not enter the
+  one-hour failure backoff and is retried the next time the app is opened.
+  A restore that succeeds from the password sheet reports success only
   after that sheet finishes dismissing. Encrypted-package detection runs only after acquiring the security-scoped
   resource (released in pairs), coordinates iCloud reads and reports an
   undownloaded package separately from corruption; a `passwordRequired` result

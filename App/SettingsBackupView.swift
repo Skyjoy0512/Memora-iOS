@@ -558,11 +558,11 @@ struct SettingsBackupView: View {
     Task {
       defer { activeWork = nil }
       do {
-        let url: URL
-        if recoveringArchive {
-          url = try await model.makeArchiveRecoveryPackage(password: password)
-        } else {
-          url = try await model.makeBackupPackage(password: password)
+        let url = try await BackupIdleTimer.run {
+          if recoveringArchive {
+            return try await model.makeArchiveRecoveryPackage(password: password)
+          }
+          return try await model.makeBackupPackage(password: password)
         }
         shareRecordsBackup = !recoveringArchive
         temporaryBackupURL = url
@@ -603,7 +603,9 @@ struct SettingsBackupView: View {
     activeWork = .restoring
     Task { @MainActor in
       do {
-        let kind = try await BackupPackage.accessKind(at: url)
+        let kind = try await BackupIdleTimer.run {
+          try await BackupPackage.accessKind(at: url)
+        }
         activeWork = nil
         switch BackupRestoreFlow.action(for: kind) {
         case .requestPassword:
@@ -644,7 +646,9 @@ struct SettingsBackupView: View {
         refreshOldAudio()
       }
       do {
-        try await model.restoreBackup(from: url, password: password)
+        try await BackupIdleTimer.run {
+          try await model.restoreBackup(from: url, password: password)
+        }
         statusMessage = "バックアップから復元しました。"
       } catch {
         switch BackupRestoreFlow.action(after: error) {
@@ -672,7 +676,9 @@ struct SettingsBackupView: View {
       refreshOldAudio()
     }
     do {
-      try await model.restoreBackup(from: url, password: password)
+      try await BackupIdleTimer.run {
+        try await model.restoreBackup(from: url, password: password)
+      }
       pendingRestoreSuccess = true
       return nil
     } catch {
@@ -769,6 +775,10 @@ struct SettingsBackupView: View {
   }
 
   private func message(for error: any Error) -> String {
+    if let locked = BackupLockFailure.userMessage(
+      for: error, protectedDataAvailable: ProtectedDataGate.isAvailable) {
+      return locked
+    }
     if let recovery = error as? MemoraModel.ArchiveRecoveryError {
       return recovery.message
     }

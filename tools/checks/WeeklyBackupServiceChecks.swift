@@ -151,6 +151,40 @@ enum WeeklyBackupServiceChecks {
     let own = afterFour.filter { $0.hasPrefix(WeeklyBackupFiles.prefix) && !foreign.contains($0) }
     precondition(own.count == 3, "this iPhone should retain exactly three recorded backups")
 
+    // A lock failure must show the lock guidance and must not start the
+    // one-hour failure backoff; the next app open retries immediately without
+    // changing existing backups.
+    precondition(WeeklyBackupService.savePassword(nil))
+    try seedThreeBackups()
+    let lockBefore = try backupNames()
+    clearRunState()
+    ProtectedDataGate.availabilityOverride = true
+    let lockModel = MemoraModel(isEmpty: false)
+    lockModel.makeBackupPackageHandler = { _ in
+      ProtectedDataGate.availabilityOverride = false
+      throw NSError(domain: NSCocoaErrorDomain, code: NSFileReadNoPermissionError)
+    }
+    let lockResult = await WeeklyBackupService.exportIfDue(model: lockModel, force: true)
+    precondition(!lockResult)
+    precondition(BackupPreferences.date(forKey: BackupPreferences.lastAutoExportFailureAtKey) == nil,
+                 "lock failure must not wait for the one-hour retry interval")
+    precondition((defaults.string(forKey: BackupPreferences.lastAutoExportErrorKey) ?? "")
+                 == BackupLockFailure.message)
+    let lockAfter = try backupNames()
+    precondition(lockAfter == lockBefore, "lock failure changed existing backups")
+    ProtectedDataGate.availabilityOverride = true
+    var retriedAfterLock = false
+    let retryModel = MemoraModel(isEmpty: false)
+    retryModel.makeBackupPackageHandler = { _ in
+      retriedAfterLock = true
+      return try makePackage()
+    }
+    let retryResult = await WeeklyBackupService.exportIfDue(model: retryModel, force: false)
+    precondition(retryResult, "next app open should retry immediately after a lock failure")
+    precondition(retriedAfterLock)
+    ProtectedDataGate.availabilityOverride = nil
+    clearRunState()
+
     // Expiration cancels the active export before any destination file appears.
     precondition(WeeklyBackupService.savePassword(nil))
     try seedThreeBackups()
