@@ -107,6 +107,7 @@ import SQLite3
     try FileManager.default.createSymbolicLink(at: link, withDestinationURL: large)
     do { _ = try PDFSourcePartitioning.requiresPartition(link); preconditionFailure("Large symlink admitted") } catch {}
     try await sharedLargeFileChecks(root: root, large: large)
+    try await shareWaitRechecks(root: root)
     print("PASS real >50MB 205-page PDF automatic intake/late-page content, native conversation part budget, cross-entry metadata dedup, atomic shared receipt/rollback, magic and symlink guards")
   }
 
@@ -156,6 +157,64 @@ import SQLite3
     print("PASS production share queue -> native PDF parts -> SQLite, later-item failure retains queue; receipt prevents duplicate/re-filing, earlier snapshot restore reimports missing group; final success clears queue/receipt")
   }
 
+
+  @MainActor private static func shareWaitRechecks(root: URL) async throws {
+    let queueRoot = root.appendingPathComponent("share-wait-queue")
+    ShareInboxConfiguration.root = queueRoot
+    defer {
+      ShareInboxConfiguration.root = nil
+      ProtectedDataGate.waitHook = nil
+    }
+    let queue = ShareInboxQueue(root: queueRoot)
+    let model = try MemoraModel(storeURL: root.appendingPathComponent("share-wait.sqlite"))
+    let project = MemoraSpace(id: UUID(), name: "Wait target", symbol: "folder")
+    model.spaces = [project]
+    let requestID = UUID()
+    _ = try await queue.draft(requestID)
+    try await queue.publish(ShareInboxRequest(id: requestID, projectID: project.id,
+      items: [ShareInboxItem(kind: .text, title: "待機", value: "一度だけ")]))
+    let gate = ShareWaitGate()
+    ProtectedDataGate.waitHook = { await gate.wait() }
+    let first = Task { await model.importShareInbox() }
+    let second = Task { await model.importShareInbox() }
+    await gate.entered(2)
+    gate.resumeAll()
+    await first.value
+    await second.value
+    precondition(model.projectSources.count == 1, "double waiting share import imported twice")
+    precondition(!model.isImportingShareInbox)
+    let afterImport = try await queue.inspect()
+    precondition(afterImport.requests.isEmpty)
+
+    // discardShareRequest must re-check state after waiting and keep the request.
+    let discardID = UUID()
+    _ = try await queue.draft(discardID)
+    try await queue.publish(ShareInboxRequest(id: discardID, projectID: project.id,
+      items: [ShareInboxItem(kind: .text, title: "破棄", value: "残す")]))
+    let discardGate = ShareWaitGate()
+    ProtectedDataGate.waitHook = { await discardGate.wait() }
+    let discard = Task { await model.discardShareRequest(discardID) }
+    await discardGate.entered(1)
+    model.isRestoring = true
+    discardGate.resumeAll()
+    await discard.value
+    model.isRestoring = false
+    let retained = try await queue.inspect()
+    precondition(retained.requests.map(\.id) == [discardID],
+                 "discard after restore flag change was not re-checked")
+
+    // A cancelled waiting discard also keeps the request.
+    let cancelGate = ShareWaitGate()
+    ProtectedDataGate.waitHook = { await cancelGate.wait() }
+    let cancelled = Task { await model.discardShareRequest(discardID) }
+    await cancelGate.entered(1)
+    cancelled.cancel()
+    cancelGate.resumeAll()
+    await cancelled.value
+    let stillRetained = try await queue.inspect()
+    precondition(stillRetained.requests.map(\.id) == [discardID])
+    ProtectedDataGate.waitHook = nil
+  }
   private static func makeLargePDF(_ url: URL, pages: Int) throws {
     FileManager.default.createFile(atPath: url.path, contents: nil)
     let file = try FileHandle(forWritingTo: url)
@@ -406,4 +465,27 @@ private actor PartitionWorkGate {
   }
   func entered() async { while !didEnter { await Task.yield() } }
   func resume() { isReleased = true; continuation?.resume(); continuation = nil }
+}
+
+@MainActor private final class ShareWaitGate {
+  private var continuations: [CheckedContinuation<Void, Never>] = []
+  private var enteredCount = 0
+  func wait() async {
+    await withCheckedContinuation { continuation in
+      continuations.append(continuation)
+      enteredCount += 1
+    }
+  }
+  func entered(_ count: Int) async {
+    for _ in 0..<10_000 {
+      if enteredCount >= count { return }
+      await Task.yield()
+    }
+    preconditionFailure("Share import did not wait for protected data")
+  }
+  func resumeAll() {
+    let pending = continuations
+    continuations = []
+    for continuation in pending { continuation.resume() }
+  }
 }

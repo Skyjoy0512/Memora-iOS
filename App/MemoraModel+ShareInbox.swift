@@ -17,6 +17,8 @@ extension MemoraModel {
     guard !isRestoring, isStoreWritable(), !isImportingShareInbox, currentTeamID == nil,
           let root = ShareInboxConfiguration.root else { return }
     await ProtectedDataGate.waitUntilAvailable()
+    guard !Task.isCancelled, !isRestoring, isStoreWritable(), !isImportingShareInbox,
+          currentTeamID == nil, ShareInboxConfiguration.root != nil else { return }
     isImportingShareInbox = true
     defer { isImportingShareInbox = false }
     let queue = ShareInboxQueue(root: root)
@@ -49,8 +51,13 @@ extension MemoraModel {
   }
 
   func discardShareRequest(_ id: UUID) async {
-    guard !isImportingShareInbox, let root = ShareInboxConfiguration.root else { return }
+    guard !isImportingShareInbox, !isRestoring, isStoreWritable(), currentTeamID == nil,
+          ShareInboxConfiguration.root != nil else { return }
     await ProtectedDataGate.waitUntilAvailable()
+    guard !Task.isCancelled, !isImportingShareInbox, !isRestoring, isStoreWritable(),
+          currentTeamID == nil, let root = ShareInboxConfiguration.root else { return }
+    isImportingShareInbox = true
+    defer { isImportingShareInbox = false }
     let queue = ShareInboxQueue(root: root)
     do {
       let discardedItems = shareInboxRequests.first(where: { $0.id == id })?.items ?? []

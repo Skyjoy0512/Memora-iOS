@@ -53,6 +53,7 @@ final class MemoraModel {
   var meetings: [Meeting] = []
   var tasks: [AudioImportTask] = []
   var isImporting = false
+  var isImportingInboxAudio = false
   var importProgress: Double?
   var deletionFailureMessage: String?
   var projectFilingNotice: String?

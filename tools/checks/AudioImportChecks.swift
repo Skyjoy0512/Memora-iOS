@@ -15,11 +15,12 @@ struct AudioImportChecks {
     try await restoreAdmission(root)
     try await restoreDuringImport(root)
     try await pickerAcrossRestore(root)
+    try await waitingRechecks(root)
     try infographicCodec()
     let backup = try String(contentsOfFile: "App/MemoraModel+Backup.swift", encoding: .utf8)
     precondition(backup.components(separatedBy: "try beginBackupRestore()").count == 2)
     precondition(backup.contains("try beginBackupRestore()\n    defer { isRestoring = false }"))
-    print("AudioImportChecks: passed (production picked-audio/importAudio/handle/Inbox queue/restore admission, real file copy/cleanup, Meeting codec and SQLite reopen; 16 import races, 15 restore busy states, team/protected/nonempty/cancel refusal, real suspended import excludes restore, picker remains invalid after restore flag clears; duration/media, backup error types, empty-state classification and navigation/model state are fixtures, no microphone/AV playback/network)")
+    print("AudioImportChecks: passed (production picked-audio/importAudio/handle/Inbox queue/restore admission, real file copy/cleanup, Meeting codec and SQLite reopen; 16 import races, 15 restore busy states, team/protected/nonempty/cancel refusal, real suspended import excludes restore, picker remains invalid after restore flag clears, waiting-gate double import and state-change rechecks; duration/media, backup error types, empty-state classification and navigation/model state are fixtures, no microphone/AV playback/network)")
   }
 
   static func incoming(_ name: String) throws -> URL {
@@ -284,6 +285,68 @@ struct AudioImportChecks {
     expect(try reload(model) == model.meetings)
   }
 
+
+  @MainActor static func waitingRechecks(_ root: URL) async throws {
+    MediaFiles.readDuration = { _ in 1.25 }
+
+    // Two calls waiting for protected data must import only once.
+    let doubleGate = ImportWaitGate()
+    ProtectedDataGate.waitHook = { await doubleGate.wait() }
+    let (model, _) = try fixture(root, "wait-double-audio")
+    let url = try incoming("wait-double-audio")
+    let first = Task { await model.importAudio(from: url) }
+    let second = Task { await model.importAudio(from: url) }
+    await doubleGate.entered(2)
+    doubleGate.resumeAll()
+    let firstID = await first.value
+    let secondID = await second.value
+    precondition((firstID != nil) != (secondID != nil), "exactly one waiting import must proceed")
+    precondition(model.meetings.count == 1 && !model.isImporting)
+    expect(try Data(contentsOf: url) == Data("HOST AUDIO PAYLOAD".utf8))
+
+    // A state change while waiting must be re-checked after the gate opens.
+    let stateGate = ImportWaitGate()
+    ProtectedDataGate.waitHook = { await stateGate.wait() }
+    let (changed, _) = try fixture(root, "wait-state-change")
+    let changedURL = try incoming("wait-state-change")
+    let changedTask = Task { await changed.importAudio(from: changedURL) }
+    await stateGate.entered(1)
+    changed.isRestoring = true
+    stateGate.resumeAll()
+    expect(await changedTask.value == nil)
+    precondition(changed.meetings.isEmpty && !changed.isImporting)
+    expect(try Data(contentsOf: changedURL) == Data("HOST AUDIO PAYLOAD".utf8))
+    changed.isRestoring = false
+
+    // Cancellation while waiting also refuses the import.
+    let cancelGate = ImportWaitGate()
+    ProtectedDataGate.waitHook = { await cancelGate.wait() }
+    let (cancelled, _) = try fixture(root, "wait-cancel")
+    let cancelledURL = try incoming("wait-cancel")
+    let cancelledTask = Task { await cancelled.importAudio(from: cancelledURL) }
+    await cancelGate.entered(1)
+    cancelledTask.cancel()
+    cancelGate.resumeAll()
+    expect(await cancelledTask.value == nil)
+    precondition(cancelled.meetings.isEmpty && !cancelled.isImporting)
+    expect(try Data(contentsOf: cancelledURL) == Data("HOST AUDIO PAYLOAD".utf8))
+
+    // Two waiting Inbox imports must create only one source and consume the file once.
+    let inboxGate = ImportWaitGate()
+    ProtectedDataGate.waitHook = { await inboxGate.wait() }
+    let (inboxModel, _) = try fixture(root, "wait-double-inbox")
+    let inboxURL = try incoming("wait-double-inbox")
+    let inboxFirst = Task { await inboxModel.importInboxAudio() }
+    let inboxSecond = Task { await inboxModel.importInboxAudio() }
+    await inboxGate.entered(2)
+    inboxGate.resumeAll()
+    await inboxFirst.value
+    await inboxSecond.value
+    precondition(inboxModel.projectSources.count == 1, "double waiting Inbox import imported twice")
+    precondition(!inboxModel.isImportingInboxAudio)
+    precondition(!FileManager.default.fileExists(atPath: inboxURL.path))
+    ProtectedDataGate.waitHook = nil
+  }
   static func expect(_ value: Bool, file: StaticString = #fileID, line: UInt = #line) { precondition(value, file: file, line: line) }
   static func recordings() throws -> Set<String> { Set(try FileManager.default.contentsOfDirectory(atPath: MediaFiles.directory.path)) }
   @MainActor static func reload(_ model: MemoraModel) throws -> [Meeting] {
@@ -315,4 +378,27 @@ struct AudioImportChecks {
     preconditionFailure("Audio duration was not requested")
   }
   func resume(_ value: TimeInterval?) { continuation!.resume(returning: value); continuation = nil }
+}
+
+@MainActor private final class ImportWaitGate {
+  private var continuations: [CheckedContinuation<Void, Never>] = []
+  private var enteredCount = 0
+  func wait() async {
+    await withCheckedContinuation { continuation in
+      continuations.append(continuation)
+      enteredCount += 1
+    }
+  }
+  func entered(_ count: Int) async {
+    for _ in 0..<10_000 {
+      if enteredCount >= count { return }
+      await Task.yield()
+    }
+    preconditionFailure("Import did not wait for protected data")
+  }
+  func resumeAll() {
+    let pending = continuations
+    continuations = []
+    for continuation in pending { continuation.resume() }
+  }
 }

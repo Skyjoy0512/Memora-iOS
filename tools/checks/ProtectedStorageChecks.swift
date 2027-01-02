@@ -25,8 +25,10 @@ struct ProtectedStorageChecks {
     defer { defaults.removePersistentDomain(forName: suite) }
     ProtectedFileMigration.runIfNeeded(defaults: defaults,
       directories: [attachments, shareInbox, documentInbox, workspace])
-    precondition(defaults.bool(forKey: ProtectedFileMigration.markerKey),
-                 "successful protection pass must set the migration marker")
+    for folder in [attachments, shareInbox, documentInbox, workspace] {
+      precondition(defaults.bool(forKey: ProtectedFileMigration.markerKey(for: folder)),
+                   "successful protection pass must set each folder's migration marker")
+    }
     for folder in [attachments, shareInbox, documentInbox, workspace] {
       requireComplete(folder, "\(folder.lastPathComponent) folder")
       requireExcluded(folder, "\(folder.lastPathComponent) folder")
@@ -45,19 +47,24 @@ struct ProtectedStorageChecks {
     let blocked = root.appendingPathComponent("blocked", isDirectory: true)
     try Data("BLOCKING_FILE".utf8).write(to: blocked)
     let retryFolder = root.appendingPathComponent("retry", isDirectory: true)
+    try fm.createDirectory(at: retryFolder, withIntermediateDirectories: true)
+    let retryFile = retryFolder.appendingPathComponent("retry.txt")
+    try Data("RETRY".utf8).write(to: retryFile)
     ProtectedFileMigration.runIfNeeded(defaults: failedDefaults, directories: [blocked, retryFolder])
-    precondition(!failedDefaults.bool(forKey: ProtectedFileMigration.markerKey),
-                 "failed pass must retry on the next launch")
+    precondition(!failedDefaults.bool(forKey: ProtectedFileMigration.markerKey(for: blocked)),
+                 "failed folder must retry on the next launch")
+    precondition(failedDefaults.bool(forKey: ProtectedFileMigration.markerKey(for: retryFolder)),
+                 "successful folder must keep its own completion marker")
     let blockingBytes = try Data(contentsOf: blocked)
     precondition(blockingBytes == Data("BLOCKING_FILE".utf8),
                  "failed pass must not delete the blocking file")
     try fm.removeItem(at: blocked)
     try fm.createDirectory(at: blocked, withIntermediateDirectories: true)
-    let retryFile = retryFolder.appendingPathComponent("retry.txt")
-    try Data("RETRY".utf8).write(to: retryFile)
     ProtectedFileMigration.runIfNeeded(defaults: failedDefaults, directories: [blocked, retryFolder])
-    precondition(failedDefaults.bool(forKey: ProtectedFileMigration.markerKey),
+    precondition(failedDefaults.bool(forKey: ProtectedFileMigration.markerKey(for: blocked)),
                  "retry after a failed pass must succeed")
+    precondition(failedDefaults.bool(forKey: ProtectedFileMigration.markerKey(for: retryFolder)),
+                 "successful folder marker must remain set")
     requireComplete(retryFile, "retried file")
     requireExcluded(retryFolder, "retried folder")
 

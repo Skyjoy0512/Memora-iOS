@@ -579,6 +579,7 @@ final class MemoraModel {
   var recordingInterruptionMessage: String?
   var microphonePermissionDenied = false
   var isImporting = false
+  var isImportingInboxAudio = false
   /// Shown as indeterminate while the copy cannot be measured.
   var importProgress: Double?
   /// The height of the floating controls within the tab's safe area.
